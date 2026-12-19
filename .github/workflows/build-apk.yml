@@ -1,0 +1,155 @@
+name: Build APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+    tags: ['v*']
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      # Если рядом лежит папка web/ с новой веб-версией, подкладываем её в приложение.
+      # Иначе остаётся версия, уже вложенная в app/src/main/assets/www.
+      - name: Копирование веб-файлов
+        run: |
+          if [ -f web/index.html ]; then
+            mkdir -p app/src/main/assets/www
+            for f in index.html style.css app.js policy.js sw.js manifest.json config.json icon-192.png icon-512.png; do
+              cp "web/$f" app/src/main/assets/www/
+            done
+            echo "Веб-файлы взяты из web/"
+          else
+            echo "Папки web/ нет, используются вложенные файлы"
+          fi
+          test -f app/src/main/assets/www/index.html
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;34.0.0'
+
+      # gradlew в проекте нет: нужная версия Gradle ставится отдельно
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '8.9'
+
+      - name: Debug APK
+        run: gradle --no-daemon :app:assembleDebug
+
+      - name: Ключ подписи release (постоянный)
+        env:
+          KS_B64: ${{ secrets.KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.KEY_PASSWORD }}
+          GH_PAT: ${{ secrets.GH_PAT }}
+          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+          TG_ADMIN_ID: ${{ secrets.TG_ADMIN_ID }}
+          REPO: ${{ github.repository }}
+        run: |
+          KS="$RUNNER_TEMP/china_gid.jks"
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$KS"
+            ALIAS="$KS_ALIAS"; STORE="$KS_PASS"; KEY="${KEY_PASS:-$KS_PASS}"
+            echo "Подпись постоянным ключом из секретов"
+          else
+            STORE="$(openssl rand -hex 16)"; KEY="$STORE"; ALIAS="china_gid"
+            keytool -genkeypair -keystore "$KS" -storetype PKCS12 -alias "$ALIAS" \
+              -keyalg RSA -keysize 2048 -validity 10950 \
+              -storepass "$STORE" -keypass "$KEY" -dname "CN=China Gid"
+            if [ -n "$GH_PAT" ]; then
+              B64="$(base64 -w0 "$KS")"
+              export GH_TOKEN="$GH_PAT"
+              gh secret set KEYSTORE_BASE64 --repo "$REPO" --body "$B64"
+              gh secret set KEYSTORE_PASSWORD --repo "$REPO" --body "$STORE"
+              gh secret set KEY_ALIAS --repo "$REPO" --body "$ALIAS"
+              gh secret set KEY_PASSWORD --repo "$REPO" --body "$KEY"
+              echo "Постоянный ключ создан и записан в Repository Secrets"
+              if [ -n "$TG_BOT_TOKEN" ] && [ -n "$TG_ADMIN_ID" ]; then
+                curl -s -o /dev/null -X POST "https://api.telegram.org/bot${TG_BOT_TOKEN}/sendDocument" \
+                  -F "chat_id=${TG_ADMIN_ID}" -F "document=@${KS}" \
+                  -F "caption=Ключ подписи Китай-Гид (china_gid.jks). Алиас: ${ALIAS}. Пароль хранилища и ключа: ${STORE}. Сохраните в надёжном месте и удалите сообщение." || true
+              fi
+            else
+              echo "::warning::Нет секрета GH_PAT: ключ создан только для этой сборки. Добавьте GH_PAT (см. инструкцию), и следующая сборка сохранит постоянный ключ."
+            fi
+          fi
+          echo "::add-mask::$STORE"
+          echo "::add-mask::$KEY"
+          echo "PDD_KEYSTORE=$KS" >> "$GITHUB_ENV"
+          echo "PDD_STORE_PASS=$STORE" >> "$GITHUB_ENV"
+          echo "PDD_KEY_ALIAS=$ALIAS" >> "$GITHUB_ENV"
+          echo "PDD_KEY_PASS=$KEY" >> "$GITHUB_ENV"
+
+      - name: Release APK
+        run: gradle --no-daemon :app:assembleRelease
+
+      - name: Проверка подписи
+        run: |
+          APKSIGNER="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner"
+          for f in app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/release/app-release.apk; do
+            "$APKSIGNER" verify --verbose "$f"
+          done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: china-gid
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+
+      - name: Отправка APK Владельцу в Telegram
+        if: success()
+        env:
+          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+          TG_ADMIN_ID: ${{ secrets.TG_ADMIN_ID }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ -z "$TG_BOT_TOKEN" ] || [ -z "$TG_ADMIN_ID" ]; then echo "Секреты Telegram не заданы, отправка пропущена"; exit 0; fi
+          curl -s -o /dev/null -X POST "https://api.telegram.org/bot${TG_BOT_TOKEN}/sendDocument" \
+            -F "chat_id=${TG_ADMIN_ID}" -F "document=@app/build/outputs/apk/release/app-release.apk" \
+            -F "caption=Китай-Гид: сборка готова. Запуск Actions: ${RUN_URL}" || echo "::warning::Не удалось отправить в Telegram"
+
+      - name: Публикация в GitHub Releases (тег latest)
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master' || github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest --cleanup-tag -y --repo "${{ github.repository }}" || true
+          gh release create latest app/build/outputs/apk/release/app-release.apk \
+            --repo "${{ github.repository }}" --title "Китай-Гид (последняя сборка)" \
+            --notes "Автосборка ${{ github.sha }}" --latest --target "${{ github.sha }}"
+
+      - name: Публикация релиза по тегу
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            app/build/outputs/apk/release/app-release.apk
+
+  notify-fail:
+    needs: apk
+    if: failure()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Тревога в Telegram
+        env:
+          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+          TG_ADMIN_ID: ${{ secrets.TG_ADMIN_ID }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ -z "$TG_BOT_TOKEN" ] || [ -z "$TG_ADMIN_ID" ]; then exit 0; fi
+          curl -s -o /dev/null -X POST "https://api.telegram.org/bot${TG_BOT_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${TG_ADMIN_ID}" --data-urlencode "text=⚠️ Китай-Гид: сборка APK упала. Лог: ${RUN_URL}" || true
