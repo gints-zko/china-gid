@@ -91,7 +91,7 @@ function needConsent() {
   return new Promise(ok => { consentWait.push(ok); if (!$('consent').open) { $('agree').checked = false; $('agreeBtn').disabled = true; $('consent').showModal(); } });
 }
 function endConsent(yes) {
-  if (yes) save('consent', { at: new Date().toISOString(), version: '1.1.8' });
+  if (yes) save('consent', { at: new Date().toISOString(), version: '1.1.9' });
   $('consentBox').checked = !!load('consent', null);
   if ($('consent').open) $('consent').close();
   consentWait.splice(0).forEach(f => f(yes));
@@ -750,7 +750,7 @@ function planOf() {
   if (tier) return { k: 'vip', text: tier.vip ? `VIP «${tier.name || ''}»: безлимит ${tier.exp ? 'до ' + new Date(tier.exp).toLocaleDateString('ru') : 'бессрочно'}` : `Тариф «${tier.plan}»: безлимит` };
   if (a.until > now) return { k: 'paid', text: 'Безлимит до ' + new Date(a.until).toLocaleDateString('ru') };
   if (a.no && a.no <= FOUNDERS && now < a.t0 + FOUNDER_DAYS * DAY) return { k: 'founder', text: `Основатель (№${a.no} из ${FOUNDERS}) — 180 дней безлимита бесплатно, осталось ${dLeft(a.t0 + FOUNDER_DAYS * DAY)} дн.` };
-  // v1.1.8: автовыдача пробной недели отключена; новичок начинает с 5 бесплатных разборов в сутки
+  // v1.1.9: автовыдача пробной недели отключена; новичок начинает с 5 бесплатных разборов в сутки
   const left = Math.max(0, freeDaily() - winN(a));
   return { k: 'free', left, text: `Бесплатный режим (ваш ключ Gemini): осталось ${left} из ${freeDaily()} разборов, счётчик сбрасывается раз в 24 часа` };
 }
@@ -1229,7 +1229,7 @@ async function restore(file) {
   try { await restoreData(JSON.parse(await file.text()), { manual: true }); }
   catch (e) { alert('Не удалось загрузить: файл не похож на бэкап или диск недоступен.'); }
 }
-// Совместимо с копиями v1.0.x — v1.1.7 и с копиями v1.1.8 (с полем ls)
+// Совместимо с копиями v1.0.x — v1.1.7 и с копиями v1.1.9 (с полем ls)
 async function restoreData(d, o = {}) {
   if (!d || typeof d !== 'object' || (d.app !== 'pdd_helper' && !Array.isArray(d.cart) && !d.ls)) throw new Error('bad');
   const cart = Array.isArray(d.cart) ? d.cart : [];
@@ -1499,7 +1499,7 @@ async function init() {
   refreshTier();
   $('backupSave').onclick = backup; $('backupLoad').onchange = e => e.target.files[0] && restore(e.target.files[0]);
   $('wipeBtn').onclick = wipe;
-  $('shareApp').onclick = shareApp;
+  $('shareApp').onclick = openShare;
   addEventListener('pagehide', stopVoice);
 
   let hold;
@@ -2155,8 +2155,8 @@ function lockCard() {
 function wireV113() {
   refreshRates(); pubConfig().then(() => { renderPlan(); }); checkRefConfirm(); setInterval(() => { refreshRates(); checkRefConfirm(); }, 6 * 36e5 / 6);
   if ($('tarSave')) $('tarSave').onclick = saveTarAdmin; if ($('ratesNow')) $('ratesNow').onclick = () => refreshRates(true);
-  wireV116(); wireV118();
-  $('refBtn').onclick = async () => {
+  wireV116(); wireV118(); if ($('apkShareBtn')) $('apkShareBtn').onclick = apkAction;
+  $('refBtn').onclick = async () => { openShare(); return;
     const r = await gcall({ action: 'ref_new', id: acc().id, kh: await keyHash() });
     if (!r || !r.code) { $('refMsg').textContent = T('Нужен подключённый шлюз (Google Apps Script).'); return; }
     const msg = refMsgText(r.code);
@@ -2187,7 +2187,7 @@ function pultButton() {
   if (!a) { a = el('a', '🎛️ В Пульт', 'pult'); document.body.append(a); }
   if (u) { a.href = u; a.removeAttribute('target'); }
 }
-function ownerConsent() { if (!load('consent', null)) save('consent', { at: new Date().toISOString(), version: '1.1.8', owner: true }); }
+function ownerConsent() { if (!load('consent', null)) save('consent', { at: new Date().toISOString(), version: '1.1.9', owner: true }); }
 async function pultLogin() {
   const q = new URLSearchParams(location.search), t = q.get('pult_auth'), own = q.get('pult_owner') === '1', pu = okPultUrl(q.get('pult_url') || '');
   if (pu) save('pult_url', pu);
@@ -2241,7 +2241,7 @@ function kzDiffLines(a) {
 const _cargoLines = cargoLines; cargoLines = (a, m) => [..._cargoLines(a, m), ...kzDiffLines(a)];
 /* тихая проверка обновления */
 async function checkUpdate() {
-  const r = await gcall({ action: 'version' }); if (!r || !r.code || +r.code <= 115) return;
+  const r = await gcall({ action: 'version' }); if (!r || !r.code || +r.code <= 120) return;
   const b = $('updBar'); b.hidden = false; $('updBtn').onclick = () => { const u = r.url || ''; if (/^https:\/\//.test(u)) window.open(u, '_blank'); };
 }
 Object.assign(KK, {
@@ -2254,7 +2254,7 @@ Object.assign(KK, {
 });
 
 
-/* ================= v1.1.8: награды, APK, справка ================= */
+/* ================= v1.1.9: награды, APK, справка ================= */
 function celebrate(text) {
   let b = $('cele'); if (!b) { b = el('div'); b.id = 'cele'; document.body.append(b); }
   b.textContent = text; b.classList.add('on'); clearTimeout(b._t); b._t = setTimeout(() => b.classList.remove('on'), 5200); b.onclick = () => b.classList.remove('on');
@@ -2277,7 +2277,8 @@ async function onRealAnalysis() {
   checkRefConfirm();
 }
 const inApk = () => !!nativeBridge();
-const apkUrl = () => { const c = conf(); if (/^https:\/\//.test(c.apkUrl || '')) return c.apkUrl; return /^[\w.-]+\/[\w.-]+$/.test(c.ghRepo || '') ? `https://github.com/${c.ghRepo}/releases/latest/download/app-release.apk` : ''; };
+const apkUrl = () => apkDirect();
+const apkUrlOld = () => { const c = conf(); if (/^https:\/\//.test(c.apkUrl || '')) return c.apkUrl; return /^[\w.-]+\/[\w.-]+$/.test(c.ghRepo || '') ? `https://github.com/${c.ghRepo}/releases/latest/download/app-release.apk` : ''; };
 const HELP = [
   ['#checkLbl', 'Чек-лист перед оплатой: сделайте скриншот корзины или оплаты, и ИИ проверит, нет ли подвоха — скрытых доплат, странной комплектации, завышенной доставки. Помогает не переплатить.'],
   ['#kzBtn', 'Сравнивает товар с ценами в Казахстане (Kaspi, Wildberries, Ozon), чтобы понять, выгодно ли везти из Китая. Бесплатно 5 раз в сутки, в VIP — без ограничений.'],
@@ -2325,7 +2326,7 @@ function wireV116() {
 }
 
 
-/* ================= v1.1.8: матрица доступа, единые карточки, центр управления ================= */
+/* ================= v1.1.9: матрица доступа, единые карточки, центр управления ================= */
 const ACC_NAMES = { plates: '🎨 Плашки перевода', dispute: '⚖️ Шпаргалка споров и возвратов', tag: '🏷️ Состав на бирке', kz: '🇰🇿 Сравнение цен в КЗ', size: '📏 Умная таблица размеров', search: '🔎 Поисковые слова', tech: '⚡ Проверка техники', track: '📦 Статусы доставки и карго' };
 const ACC_DEF = { plates: { m: 'vip' }, dispute: { m: 'vip' }, tag: { m: 'vip' }, kz: { m: 'limit', n: 5 }, size: { m: 'vip' }, search: { m: 'vip' }, tech: { m: 'vip' }, track: { m: 'free' } };
 const accMatrix = () => ({ ...ACC_DEF, ...(pubCfg().access || {}) });
@@ -2434,7 +2435,7 @@ function wireV117() {
 }
 
 
-/* ================= v1.1.8: нативные выбор фото, буфер, постоянное хранилище, светофоры, чёрный список ================= */
+/* ================= v1.1.9: нативные выбор фото, буфер, постоянное хранилище, светофоры, чёрный список ================= */
 const b64File = r => { const bin = atob(r), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new File([u], 'clip.jpg', { type: 'image/jpeg' }); };
 async function readClip() { if (typeof NB()?.readClipboardText === 'function') return NB().readClipboardText() || ''; return navigator.clipboard.readText(); }
 // выбор фото: в APK — нативная галерея (WebView-chooser на части телефонов не открывается)
@@ -2502,4 +2503,35 @@ function wireV118() {
     $('backupNow').onclick = () => { try { const r = NB().backupNow?.(); toast(r ? '✅ Копия сохранена: Download/Китай-Гид/chinagid_autobackup.json' : 'Не удалось сохранить копию'); } catch { toast('Не удалось сохранить копию'); } }; }
   window.__autoSave && setTimeout(window.__autoSave, 4000);
   findsPull();
+}
+
+
+/* ================= v1.1.9: умная кнопка «Поделиться с другом», установка, APK ================= */
+const SITE = 'https://gints-zko.github.io/china-gid/';
+const APK_NAME = 'Китай-Гид_v1.1.9.apk';
+async function myRefCode() {
+  if (load('myRef', '')) return load('myRef', '');
+  const r = await gcall({ action: 'ref_new', id: acc().id, kh: await keyHash() }); if (r && r.code) { save('myRef', r.code); return r.code; } return '';
+}
+function openShare() {
+  closeDrawer?.(); const d = $('shareDlg');
+  $('shSite').onclick = async () => {
+    d.close(); const code = await myRefCode(), set = (conf().siteUrl || '').trim(), url = /^https:\/\//.test(set) ? set : SITE;
+    const text = (code ? refMsgText(code) + '\n' : 'Китай-Гид: разбор скриншотов Pinduoduo / 1688 / Taobao с ИИ, цена в тенге и вопрос продавцу.\n') + url;
+    if (await nativeShare({ title: 'Китай-Гид', text })) return;
+    await copyShare(text, 'Приглашение скопировано');
+  };
+  $('shApk').onclick = () => { d.close(); apkAction(); };
+  $('shClose').onclick = () => d.close(); d.showModal();
+}
+function apkDirect() {
+  const c = conf(); if (/^https:\/\//.test(c.apkUrl || '')) return c.apkUrl;
+  if (/^[\w.-]+\/[\w.-]+$/.test(c.ghRepo || '')) return `https://github.com/${c.ghRepo}/releases/latest/download/China-Gid.apk`;
+  const m = /^([\w-]+)\.github\.io$/.exec(location.hostname), repo = location.pathname.split('/')[1];
+  return m && repo ? `https://github.com/${m[1]}/releases/latest/download/China-Gid.apk` : '';
+}
+function apkAction() {
+  if (typeof NB()?.shareApk === 'function') { NB().shareApk(); return; } // из установленного APK: фирменное имя + системная шторка
+  const u = apkDirect(); if (!u) return toast('Ссылка на APK не задана (Админка → Прямая ссылка на APK).');
+  const a = el('a'); a.href = u; a.rel = 'noopener'; a.download = APK_NAME; document.body.append(a); a.click(); a.remove(); toast('Скачивание Китай-Гид_v1.1.9.apk началось');
 }
