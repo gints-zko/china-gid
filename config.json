@@ -1,5 +1,5 @@
 {
-  "version": "v1.1.7",
+  "version": "v1.1.8",
   "siteUrl": "",
   "models": [
     "gemini-3.5-flash-lite",
@@ -26,5 +26,6 @@
   },
   "GAS_URL": "https://script.google.com/macros/s/AKfycbzoUrKL8nKMZdLaCfXNvdM8Hcz61XgF_HWQS98LbvM8mW3qtBxYvBZN8wQOVhk6N6sr/exec",
   "gasUrl": "https://script.google.com/macros/s/AKfycbzoUrKL8nKMZdLaCfXNvdM8Hcz61XgF_HWQS98LbvM8mW3qtBxYvBZN8wQOVhk6N6sr/exec",
-  "REPO_NAME": "gints-zko/china-gid-apk"
+  "REPO_NAME": "gints-zko/china-gid",
+  "SITE_PROD": "https://gints-zko.github.io/china-gid/"
 }

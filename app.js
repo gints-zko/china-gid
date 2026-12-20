@@ -1,7 +1,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem('pdd_' + k)) ?? d; } catch { return d; } };
-const save = (k, v) => { localStorage.setItem('pdd_' + k, JSON.stringify(v)); syncSoon(); };
+const save = (k, v) => { localStorage.setItem('pdd_' + k, JSON.stringify(v)); syncSoon(); autoSoon(); };
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
 const num = v => { const n = parseFloat(v); return Number.isFinite(n) && n > 0 ? n : null; };
 const status = t => { $('status').textContent = (typeof T === 'function' ? T(t) : t); };
@@ -32,6 +32,7 @@ async function idb(store, mode, fn) {
 
 /* ---------- BYOK, AES-256-GCM ---------- */
 async function setKey(text) {
+  try { NB()?.saveSecret?.(text); } catch {}
   const aes = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, aes, new TextEncoder().encode(text));
@@ -90,7 +91,7 @@ function needConsent() {
   return new Promise(ok => { consentWait.push(ok); if (!$('consent').open) { $('agree').checked = false; $('agreeBtn').disabled = true; $('consent').showModal(); } });
 }
 function endConsent(yes) {
-  if (yes) save('consent', { at: new Date().toISOString(), version: '1.1.7' });
+  if (yes) save('consent', { at: new Date().toISOString(), version: '1.1.8' });
   $('consentBox').checked = !!load('consent', null);
   if ($('consent').open) $('consent').close();
   consentWait.splice(0).forEach(f => f(yes));
@@ -376,7 +377,7 @@ function replySection() {
   file.onchange = () => { if (file.files[0]) attach(file.files[0]); file.value = ''; };
   paste.onclick = async () => {
     try {
-      const value = await navigator.clipboard.readText();
+      const value = await readClip();
       if (!value.trim()) return note.textContent = 'В буфере нет текста. Для картинки нажмите «Скриншот переписки».';
       text.value = value.slice(0, 2000); reset();
     } catch { note.textContent = 'Браузер не дал доступ к буферу. Вставьте в поле долгим нажатием.'; }
@@ -422,11 +423,11 @@ async function packFind(img, a) {
   const bmp = await createImageBitmap(await (await fetch(img)).blob());
   return { id: Date.now(), thumb: toJpeg(bmp, bmp.width, bmp.height, 320, 0.7), photo: toJpeg(bmp, bmp.width, bmp.height, 1200, 0.75), a: { ...a } };
 }
-async function addFind(img, a) {
-  if (!premium() && (await idb('cart', 'readonly', s => s.count())) >= saveFree()) { toast(`Лимит сохранённых без VIP: ${saveFree()}. В 👑 VIP — без ограничений.`); showTariffs(); return; }
+async function addFind(img, a, silent) {
+  if (!premium() && (await idb('cart', 'readonly', s => s.count())) >= saveFree()) { if (silent) return; toast(`Лимит сохранённых без VIP: ${saveFree()}. В 👑 VIP — без ограничений.`); showTariffs(); return; }
   const it = await packFind(img, a);
   await idb('cart', 'readwrite', s => s.put(it));
-  syncSoon(); await renderCart();
+  syncSoon(); autoSoon(); await renderCart(); findsPut(it);
 }
 // Лента эфира: кадры радара и трофеи охоты. В «Находки» попадают только по кнопке
 async function addFeed(img, a) {
@@ -494,7 +495,6 @@ function toJpeg(source, w, h, max = 1280, q = 0.82) {
   c.getContext('2d').drawImage(source, 0, 0, c.width, c.height);
   return c.toDataURL('image/jpeg', q);
 }
-const MAX_SHOTS = 6;
 let shots = [], shotsVersion = 0, shotsChain = Promise.resolve();
 const keepShots = () => idb('kv', 'readwrite', s => s.put(shots, 'shots'));
 function renderShots() {
@@ -508,7 +508,7 @@ function renderShots() {
     box.append(view, del); return box;
   }));
   $('clearBtn').disabled = !n;
-  $('analyzeBtn').textContent = `🔎 Разобрать (${n} из ${MAX_SHOTS})`;
+  $('analyzeBtn').textContent = `🔎 Разобрать (${n} из ${maxPhotos()})`;
 }
 function shotsChanged() {
   stopVoice();
@@ -518,13 +518,13 @@ function shotsChanged() {
 function addShots(files) {
   const list = [...files];
   shotsChain = shotsChain.then(async () => {
-    const free = MAX_SHOTS - shots.length, added = [];
+    const free = maxPhotos() - shots.length, added = [];
     let bad = 0;
     for (const f of list.slice(0, free)) {
       try { const b = await createImageBitmap(f); added.push(toJpeg(b, b.width, b.height, 1800, 0.9)); } catch { bad++; }
     }
-    if (added.length) { shots.push(...added); shots.length = Math.min(shots.length, MAX_SHOTS); shotsChanged(); }
-    if (list.length > free) status(`Можно не больше ${MAX_SHOTS} скриншотов. Лишние не добавлены.`);
+    if (added.length) { shots.push(...added); shots.length = Math.min(shots.length, maxPhotos()); shotsChanged(); }
+    if (list.length > free) status(`Можно не больше ${maxPhotos()} скриншотов. Лишние не добавлены.`);
     else if (bad) status('Часть файлов не открылась.');
   });
   return shotsChain;
@@ -546,7 +546,7 @@ async function analyze(images, manual = false, noFeed = false) {
     if (manual && version !== shotsVersion) return status('Набор фото изменился. Нажмите «Разобрать» ещё раз.');
     if (a.privacy) { stopRadar(); status(PRIVACY); speak(PRIVACY); return; }
     if (a.no_targets) { status(NOHUNT); speak(NOHUNT); return { none: true }; }
-    spend(); recordPrice(a); window.__last = a; show(a, images, manual); boughtBtn(a); if (a.target_hit && !noFeed) addFeed(images[0], a).catch(() => {}); status('Готово. ИИ может ошибаться — проверьте перед оплатой.'); return a;
+    spend(); recordPrice(a); window.__last = a; show(a, images, manual); boughtBtn(a); if (a.target_hit && !noFeed) addFeed(images[0], a).catch(() => {}); if (manual || a.target_hit) { autoFind(images[0], a); saveShotNative(images[0], a); } radarAsk(a); status('Готово. ИИ может ошибаться — проверьте перед оплатой.'); return a;
   } catch (e) { status(e.message); if (/ключ Gemini/.test(e.message)) $('keyHelp').showModal(); } finally { busy = false; }
 }
 
@@ -633,7 +633,7 @@ window.onNativeShare = async raw => {
   await ready;
   try {
     const d = JSON.parse(raw); page('home');
-    const files = await Promise.all((d.images || []).slice(0, MAX_SHOTS).map(async b => await (await fetch('data:image/jpeg;base64,' + b)).blob()));
+    const files = await Promise.all((d.images || []).slice(0, maxPhotos()).map(async b => await (await fetch('data:image/jpeg;base64,' + b)).blob()));
     if (files.length) await addShots(files);
     if (d.text) openLinkDialog(d.text);
   } catch { status('Не удалось принять данные из «Поделиться».'); }
@@ -666,7 +666,7 @@ async function guide() {
 
 /* ---------- Корзина ---------- */
 async function renderCart() {
-  const items = (await idb('cart', 'readonly', s => s.getAll())).reverse(), box = $('cartList');
+  const allItems = (await idb('cart', 'readonly', s => s.getAll())).reverse(), items = cartLt === 'all' ? allItems : allItems.filter(i => light(i.a || {}) === cartLt), box = $('cartList'); renderCartFilter(allItems);
   if (items.length < 2) $('compare').replaceChildren();
   $('selAll').hidden = !items.length;
   $('badge').textContent = items.length; $('badge').hidden = !items.length;
@@ -750,7 +750,7 @@ function planOf() {
   if (tier) return { k: 'vip', text: tier.vip ? `VIP «${tier.name || ''}»: безлимит ${tier.exp ? 'до ' + new Date(tier.exp).toLocaleDateString('ru') : 'бессрочно'}` : `Тариф «${tier.plan}»: безлимит` };
   if (a.until > now) return { k: 'paid', text: 'Безлимит до ' + new Date(a.until).toLocaleDateString('ru') };
   if (a.no && a.no <= FOUNDERS && now < a.t0 + FOUNDER_DAYS * DAY) return { k: 'founder', text: `Основатель (№${a.no} из ${FOUNDERS}) — 180 дней безлимита бесплатно, осталось ${dLeft(a.t0 + FOUNDER_DAYS * DAY)} дн.` };
-  // v1.1.7: автовыдача пробной недели отключена; новичок начинает с 5 бесплатных разборов в сутки
+  // v1.1.8: автовыдача пробной недели отключена; новичок начинает с 5 бесплатных разборов в сутки
   const left = Math.max(0, freeDaily() - winN(a));
   return { k: 'free', left, text: `Бесплатный режим (ваш ключ Gemini): осталось ${left} из ${freeDaily()} разборов, счётчик сбрасывается раз в 24 часа` };
 }
@@ -1218,25 +1218,33 @@ async function backup() {
   }
   download('pdd_profile.json', d);
 }
-window.__autoSave = () => { if (typeof NB()?.saveAuto === 'function') buildBackup().then(d => NB().saveAuto(JSON.stringify(d))).catch(() => {}); };
+let _autoT = 0;
+function autoSoon() { clearTimeout(_autoT); _autoT = setTimeout(() => window.__autoSave && window.__autoSave(), 2500); }
+const LS_SKIP = ['pdd_pubcfg', 'pdd_ratesAuto', 'pdd_unsynced', 'pdd_pend'];
+const lsSnapshot = () => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('pdd_') && !LS_SKIP.includes(k)) o[k] = localStorage.getItem(k); } return o; };
+// постоянная копия состояния во внутренней памяти приложения (chinagid_state.json): переживает обновление APK и очистку кэша WebView
+window.__autoSave = () => { if (typeof NB()?.saveState === 'function') buildBackup().then(d => NB().saveState(JSON.stringify({ ...d, ls: lsSnapshot(), at: Date.now() }))).catch(() => {}); };
 document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && window.__autoSave());
 async function restore(file) {
-  try {
-    const d = JSON.parse(await file.text());
-    if (d.app !== 'pdd_helper' || !Array.isArray(d.cart)) throw 0;
-    const items = d.cart.filter(i => Number.isFinite(i.id) && i.a && String(i.thumb).startsWith('data:image/'));
-    if (d.chips != null && !(Array.isArray(d.chips) && d.chips.every(c => c && typeof c.id === 'string' && typeof c.name === 'string'))) throw 0;
-    if (d.links != null) save('links', Array.isArray(d.links) ? d.links.filter(l => l && cleanLink(l.url)).map(l => ({ id: +l.id || Date.now(), url: cleanLink(l.url), note: String(l.note || '').slice(0, 200) })) : []);
-    for (const k of ['hunt', 'promo', 'theme', 'modules', 'preset', 'chips', 'interval', 'privacy']) if (d[k] != null) save(k, d[k]);
-    if (d.key) {
-      const pin = await askPin('В копии есть ключ Gemini. Введите PIN для расшифровки.');
-      try { const k = d.key; await setKey(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(k.iv) }, await pinKey(pin || '', unb64(k.salt)), unb64(k.ct)))); }
-      catch { alert('PIN неверный: ключ не восстановлен, остальное загружено. Добавьте ключ вручную.'); }
-    }
-    await idb('cart', 'readwrite', s => { s.clear(); items.forEach(i => s.put(i)); return s.count(); });
-    clearTimeout(syncTimer); await chain; if (syncOn) await pushProfile();
-    location.reload();
-  } catch { alert('Не удалось загрузить: файл не похож на бэкап или диск недоступен.'); }
+  try { await restoreData(JSON.parse(await file.text()), { manual: true }); }
+  catch (e) { alert('Не удалось загрузить: файл не похож на бэкап или диск недоступен.'); }
+}
+// Совместимо с копиями v1.0.x — v1.1.7 и с копиями v1.1.8 (с полем ls)
+async function restoreData(d, o = {}) {
+  if (!d || typeof d !== 'object' || (d.app !== 'pdd_helper' && !Array.isArray(d.cart) && !d.ls)) throw new Error('bad');
+  const cart = Array.isArray(d.cart) ? d.cart : [];
+  const items = cart.filter(i => i && Number.isFinite(i.id) && i.a && String(i.thumb || i.photo || '').startsWith('data:image/')).map(i => ({ ...i, thumb: i.thumb || i.photo }));
+  if (Array.isArray(d.chips)) { const ok = d.chips.filter(c => c && typeof c.id === 'string' && typeof c.name === 'string'); d.chips = ok; }
+  if (d.links != null) save('links', Array.isArray(d.links) ? d.links.filter(l => l && cleanLink(l.url)).map(l => ({ id: +l.id || Date.now(), url: cleanLink(l.url), note: String(l.note || '').slice(0, 200) })) : []);
+  for (const k of ['hunt', 'promo', 'theme', 'modules', 'preset', 'chips', 'interval', 'privacy']) if (d[k] != null) save(k, d[k]);
+  if (d.ls && typeof d.ls === 'object') for (const [k, v] of Object.entries(d.ls)) { if (!/^pdd_[\w-]+$/.test(k) || typeof v !== 'string' || LS_SKIP.includes(k)) continue; if (o.manual && k === 'pdd_acc') continue; if (o.manual || localStorage.getItem(k) == null) localStorage.setItem(k, v); }
+  if (d.key && o.manual) {
+    const pin = await askPin('В копии есть ключ Gemini. Введите PIN для расшифровки.');
+    try { const k = d.key; await setKey(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(k.iv) }, await pinKey(pin || '', unb64(k.salt)), unb64(k.ct)))); }
+    catch { alert('PIN неверный: ключ не восстановлен, остальное загружено. Добавьте ключ вручную.'); }
+  }
+  if (items.length || o.manual) await idb('cart', 'readwrite', s => { if (o.manual) s.clear(); items.forEach(i => s.put(i)); return s.count(); });
+  if (!o.silent) { clearTimeout(syncTimer); await chain; if (syncOn) await pushProfile(); location.reload(); }
 }
 async function wipe() {
   if (!confirm('Удалить все данные без возможности восстановления?')) return;
@@ -1330,7 +1338,7 @@ function renderLinks() {
 function wireLinks() {
   $('linkAdd').onclick = () => openLinkDialog('');
   $('linkText').oninput = linkHint; $('linkCancel').onclick = () => $('linkDlg').close(); $('linkSave').onclick = saveLink;
-  $('linkPaste').onclick = async () => { try { $('linkText').value = await navigator.clipboard.readText(); linkHint(); } catch { $('linkFound').textContent = 'Браузер не дал доступ к буферу. Вставьте вручную.'; } };
+  $('linkPaste').onclick = async () => { try { $('linkText').value = await readClip(); linkHint(); } catch { $('linkFound').textContent = 'Браузер не дал доступ к буферу. Вставьте вручную.'; } };
 }
 
 /* ---------- Интерфейс ---------- */
@@ -1393,7 +1401,23 @@ function saveChips() {
     ...Object.fromEntries([...row.querySelectorAll('[data-field]')].map(i => [i.dataset.field, i.value.trim()])) })).filter(c => c.name);
   save('chips', list); renderChips(); stopVoice(); $('result').replaceChildren(); $('chipDlg').close();
 }
+async function nativeBoot() {
+  const nb = NB(); if (typeof nb?.loadState !== 'function') return;
+  try {
+    if (!localStorage.getItem('pdd_acc') && !(await idb('cart', 'readonly', s => s.count()))) { // свежие данные WebView: подтягиваем постоянное хранилище
+      const st = nb.loadState(); if (st) await restoreData(JSON.parse(st), { silent: true });
+      else if (typeof nb.autobackupInfo === 'function') { const inf = nb.autobackupInfo(); if (inf) offerRestore(inf); }
+    }
+    if (typeof nb.loadSecret === 'function' && !(await ownKey())) { const k = nb.loadSecret(); if (k) await setKey(k); }
+  } catch {}
+}
+function offerRestore(inf) {
+  $('bkMsg').textContent = `Найдена резервная копия в Download/Китай-Гид (${inf}). Восстановить разборы, находки, профиль и мерки?`;
+  $('bkYes').onclick = async () => { $('bkDlg').close(); try { await restoreData(JSON.parse(NB().readAutobackup()), { silent: false }); } catch { alert('Не удалось прочитать копию.'); } };
+  $('bkNo').onclick = () => $('bkDlg').close(); $('bkDlg').showModal();
+}
 async function init() {
+  await nativeBoot();
   try { const c = await (await fetch('config.json', { cache: 'no-store' })).json(); CFG = { ...CFG, ...c }; } catch {}
   await pullProfile();
   document.querySelectorAll('nav button').forEach(b => b.onclick = () => page(b.dataset.page));
@@ -1420,6 +1444,7 @@ async function init() {
   $('drop').ondragover = e => e.preventDefault();
   $('drop').ondrop = e => { e.preventDefault(); const f = imagesOf(e.dataTransfer.files); if (f.length) addShots(f); };
   $('pasteBtn').onclick = async () => {
+    if (typeof NB()?.readClipboardImage === 'function') { const r = NB().readClipboardImage(); if (r) return addShots([b64File(r)]); return status('В буфере нет картинки.'); }
     try {
       const found = [];
       for (const item of await navigator.clipboard.read()) {
@@ -1466,7 +1491,7 @@ async function init() {
   $('strictHunt').checked = hunt.strictHunt !== false; $('strictHunt').onchange = e => { hunt.strictHunt = e.target.checked; save('hunt', hunt); };
   $('huntAcc').open = !(hunt.targets || '').trim();
   $('keySave').onclick = async () => { const v = $('apiKey').value.trim(); if (v) { const ok = await keyValid(v); if (ok) { await setKey(v); keyBonus(v); } else toast('❌ Ключ не принят Google. Проверьте ключ.'); } $('apiKey').value = ''; aiState(); };
-  $('keyDel').onclick = async () => { await dropKey(); aiState(); };
+  $('keyDel').onclick = async () => { await dropKey(); try { NB()?.saveSecret?.(''); } catch {} aiState(); };
   $('keyTest').onclick = testKey;
   $('keyEdit').onclick = () => { $('keyForm').hidden = !$('keyForm').hidden; $('keyEdit').setAttribute('aria-expanded', String(!$('keyForm').hidden)); };
   aiState();
@@ -1715,7 +1740,7 @@ async function recordPrice(a) {
     rec.min = Math.min(rec.min, m.kzt); rec.last = m.kzt; rec.at = now;
     rec.pts = rec.pts.filter(x => now - x[0] < 365 * DAY); // точки старше 365 дней стираются; старт и минимум остаются
     if (changed && rec.sent !== today() && conf().gas) { // без имени, телефона и Device ID
-      rec.sent = today(); { const c = cargoCfg(), w = +a.weight_est_kg || 0, fx = c.cur === '₸' ? 1 : (rates().usd || 470), cg = w > 0 ? Math.round(w * (+c.rate || 4) * fx) : 0; gcall({ action: 'pt', p: rec.platform, pid: rec.pid, sku: rec.sku, c1: rec.cat1, c2: rec.cat2, price: m.kzt, t: now, u: rec.url, cg, l: light(a) }); }
+      rec.sent = today(); if (light(a) === 'red') { /* красные не портят среднюю цену: уходят в чёрный список только по кнопке */ } else { const c = cargoCfg(), w = +a.weight_est_kg || 0, fx = c.cur === '₸' ? 1 : (rates().usd || 470), cg = w > 0 ? Math.round(w * (+c.rate || 4) * fx) : 0; gcall({ action: 'pt', p: rec.platform, pid: rec.pid, sku: rec.sku, c1: rec.cat1, c2: rec.cat2, price: m.kzt, t: now, u: rec.url, cg, l: light(a) }); }
     }
     save('prices', list.slice(0, 300));
     if ($('prices') && !$('prices').hidden) renderPrices();
@@ -1739,8 +1764,8 @@ function renderPlatChips() {
   box.replaceChildren(...list, more, ...(pUi.more ? MORE_PLAT.map(p => ch(p, p)) : []));
 }
 function renderPrices() {
-  $('lvMine').classList.toggle('on', pUi.lvl === 'mine'); $('lvAll').classList.toggle('on', pUi.lvl === 'all');
-  $('pMine').hidden = pUi.lvl !== 'mine'; $('pAll').hidden = pUi.lvl !== 'all'; renderPlatChips();
+  $('lvMine').classList.toggle('on', pUi.lvl === 'mine'); $('lvAll').classList.toggle('on', pUi.lvl === 'all'); $('lvBlack').classList.toggle('on', pUi.lvl === 'black');
+  $('pMine').hidden = pUi.lvl !== 'mine'; $('pAll').hidden = pUi.lvl !== 'all'; $('pBlack').hidden = pUi.lvl !== 'black'; renderPlatChips();
   const all = priceList().filter(r => pUi.plat === 'all' || r.platform === pUi.plat), groups = {};
   all.forEach(r => (groups[`${r.platform}:${r.pid}`] ||= []).push(r));
   const cats = [...new Set(priceList().map(r => r.cat2).filter(Boolean))];
@@ -1831,7 +1856,7 @@ function wireV112() {
   persistDetails();
   document.querySelectorAll('.lang-btn').forEach(b => b.onclick = () => setLang(b.dataset.lang));
   $('linkInfoX').onclick = () => { $('linkInfo').hidden = true; };
-  $('lvMine').onclick = () => { pUi.lvl = 'mine'; renderPrices(); }; $('lvAll').onclick = () => { pUi.lvl = 'all'; renderPrices(); };
+  $('lvMine').onclick = () => { pUi.lvl = 'mine'; renderPrices(); }; $('lvAll').onclick = () => { pUi.lvl = 'all'; renderPrices(); }; $('lvBlack').onclick = () => { pUi.lvl = 'black'; renderPrices(); loadBlack(); }; $('blLoad').onclick = loadBlack;
   $('radarCompare').onclick = compareRadar;
   document.querySelectorAll('[data-cargo]').forEach(e => { const k = e.dataset.cargo; e.value = cargoCfg()[k] ?? ''; e.oninput = e.onchange = () => save('cargo', { ...load('cargo', {}), [k]: e.value }); });
   $('cargoCopy').onclick = () => { const c = cargoCfg(), t = [c.name, c.code, c.addr].filter(Boolean).join('\n'); if (!t) return toast('Заполните адрес склада'); navigator.clipboard.writeText(t).then(() => toast('✅ Скопировано')); };
@@ -2130,7 +2155,7 @@ function lockCard() {
 function wireV113() {
   refreshRates(); pubConfig().then(() => { renderPlan(); }); checkRefConfirm(); setInterval(() => { refreshRates(); checkRefConfirm(); }, 6 * 36e5 / 6);
   if ($('tarSave')) $('tarSave').onclick = saveTarAdmin; if ($('ratesNow')) $('ratesNow').onclick = () => refreshRates(true);
-  wireV116();
+  wireV116(); wireV118();
   $('refBtn').onclick = async () => {
     const r = await gcall({ action: 'ref_new', id: acc().id, kh: await keyHash() });
     if (!r || !r.code) { $('refMsg').textContent = T('Нужен подключённый шлюз (Google Apps Script).'); return; }
@@ -2162,7 +2187,7 @@ function pultButton() {
   if (!a) { a = el('a', '🎛️ В Пульт', 'pult'); document.body.append(a); }
   if (u) { a.href = u; a.removeAttribute('target'); }
 }
-function ownerConsent() { if (!load('consent', null)) save('consent', { at: new Date().toISOString(), version: '1.1.7', owner: true }); }
+function ownerConsent() { if (!load('consent', null)) save('consent', { at: new Date().toISOString(), version: '1.1.8', owner: true }); }
 async function pultLogin() {
   const q = new URLSearchParams(location.search), t = q.get('pult_auth'), own = q.get('pult_owner') === '1', pu = okPultUrl(q.get('pult_url') || '');
   if (pu) save('pult_url', pu);
@@ -2229,7 +2254,7 @@ Object.assign(KK, {
 });
 
 
-/* ================= v1.1.7: награды, APK, справка ================= */
+/* ================= v1.1.8: награды, APK, справка ================= */
 function celebrate(text) {
   let b = $('cele'); if (!b) { b = el('div'); b.id = 'cele'; document.body.append(b); }
   b.textContent = text; b.classList.add('on'); clearTimeout(b._t); b._t = setTimeout(() => b.classList.remove('on'), 5200); b.onclick = () => b.classList.remove('on');
@@ -2300,7 +2325,7 @@ function wireV116() {
 }
 
 
-/* ================= v1.1.7: матрица доступа, единые карточки, центр управления ================= */
+/* ================= v1.1.8: матрица доступа, единые карточки, центр управления ================= */
 const ACC_NAMES = { plates: '🎨 Плашки перевода', dispute: '⚖️ Шпаргалка споров и возвратов', tag: '🏷️ Состав на бирке', kz: '🇰🇿 Сравнение цен в КЗ', size: '📏 Умная таблица размеров', search: '🔎 Поисковые слова', tech: '⚡ Проверка техники', track: '📦 Статусы доставки и карго' };
 const ACC_DEF = { plates: { m: 'vip' }, dispute: { m: 'vip' }, tag: { m: 'vip' }, kz: { m: 'limit', n: 5 }, size: { m: 'vip' }, search: { m: 'vip' }, tech: { m: 'vip' }, track: { m: 'free' } };
 const accMatrix = () => ({ ...ACC_DEF, ...(pubCfg().access || {}) });
@@ -2406,4 +2431,75 @@ function wireV117() {
   if ($('cSave2')) $('cSave2').onclick = saveCenter;
   pubConfig().then(() => { applyShowcase(); refreshBadges(); fillCenter(); renderPlan(); renderDisputes(); });
   new MutationObserver(() => { if (!window._nc) { window._nc = setTimeout(() => { window._nc = 0; normalizeCards(); }, 300); } }).observe(document.body, { childList: true, subtree: true });
+}
+
+
+/* ================= v1.1.8: нативные выбор фото, буфер, постоянное хранилище, светофоры, чёрный список ================= */
+const b64File = r => { const bin = atob(r), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new File([u], 'clip.jpg', { type: 'image/jpeg' }); };
+async function readClip() { if (typeof NB()?.readClipboardText === 'function') return NB().readClipboardText() || ''; return navigator.clipboard.readText(); }
+// выбор фото: в APK — нативная галерея (WebView-chooser на части телефонов не открывается)
+document.addEventListener('click', ev => {
+  const inp = ev.target; if (!(inp instanceof HTMLInputElement) || inp.type !== 'file' || typeof NB()?.pickImages !== 'function') return;
+  ev.preventDefault(); window._pickTarget = inp.id; NB().pickImages(inp.id, inp.multiple ? Math.max(1, Math.min(maxPhotos(), 6)) : 1);
+}, true);
+window.onNativeImages = (id, json) => {
+  try { const arr = JSON.parse(json), inp = $(id); if (!inp || !arr.length) return; const dt = new DataTransfer(); arr.forEach(r => dt.items.add(b64File(r))); inp.files = dt.files; inp.dispatchEvent(new Event('change', { bubbles: true })); } catch {}
+};
+const LT_RU = { green: 'ЗЕЛЕНЫЙ', yellow: 'ЖЕЛТЫЙ', red: 'КРАСНЫЙ' };
+function autoFind(img, a) { // все 3 светофора — в личную историю; дубли подряд не пишем
+  (async () => { try { const last = (await idb('cart', 'readonly', s => s.getAll())).pop(); if (last && last.a && last.a.title === a.title && light(last.a) === light(a) && Date.now() - last.id < 5 * 60e3) return; await addFind(img, a, true); } catch {} })();
+}
+function saveShotNative(img, a) {
+  if (typeof NB()?.saveShot !== 'function' || load('shotSave', true) === false) return;
+  (async () => { try {
+    const bmp = await createImageBitmap(await (await fetch(img)).blob()), url = toJpeg(bmp, bmp.width, bmp.height, 1600, 0.85), d = new Date(), p = n => String(n).padStart(2, '0');
+    const t = String(a.title || 'Товар').replace(/[^\p{L}\p{N}]+/gu, '_').replace(/^_+|_+$/g, '').slice(0, 30) || 'Товар';
+    NB().saveShot(`${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}-${p(d.getMinutes())}_${LT_RU[light(a)]}_${t}.jpg`, url.split(',')[1]);
+  } catch {} })();
+}
+let cartLt = 'all';
+function renderCartFilter(all) {
+  const box = $('cartFilter'); if (!box) return; const cnt = k => k === 'all' ? all.length : all.filter(i => light(i.a || {}) === k).length;
+  box.replaceChildren(...[['all', 'Все'], ['green', '🟢'], ['yellow', '🟡'], ['red', '🔴']].map(([k, t]) => { const b = el('button', `${t} ${cnt(k)}`); b.type = 'button'; b.classList.toggle('on', cartLt === k); b.onclick = () => { cartLt = k; renderCart(); }; return b; }));
+  box.hidden = !all.length;
+}
+// история находок на сервере (без имени и телефона, только по Device ID): восстановление при пустой корзине
+async function findsPut(it) {
+  if (!conf().gas) return; try { await gcall({ action: 'finds_put', id: acc().id, fid: it.id, d: JSON.stringify({ t: (it.a.title || '').slice(0, 80), l: light(it.a), k: it.a.price_kzt || 0, th: it.thumb, a: { title: it.a.title, light: it.a.light, verdict: it.a.verdict, price_kzt: it.a.price_kzt, price_cny: it.a.price_cny, platform: it.a.platform } }) }); } catch {}
+}
+async function findsPull() {
+  if (!conf().gas || load('findsPulled', false)) return; if ((await idb('cart', 'readonly', s => s.count())) > 0) return save('findsPulled', true);
+  const r = await gcall({ action: 'finds_get', id: acc().id }); if (!r || !Array.isArray(r.items)) return; save('findsPulled', true);
+  for (const x of r.items) { try { const d = JSON.parse(x.d); if (String(d.th).startsWith('data:image/')) await idb('cart', 'readwrite', s => s.put({ id: +x.fid, thumb: d.th, photo: d.th, a: d.a || { title: d.t, light: d.l } })); } catch {} }
+  renderCart();
+}
+// блок запроса ссылки для Общего радара
+let raTarget = null;
+function radarAsk(a) {
+  const lt = light(a), box = $('radarAsk'); if (!box || lt === 'yellow') return void (box && (box.hidden = true));
+  const p = load('pend', null); if (lt === 'green' && p && Date.now() - p.at < 6 * 3600e3) return void (box.hidden = true); // ссылка уже известна: точка цены уходит сама
+  raTarget = a; box.hidden = false; $('raMsg').textContent = ''; $('raUrl').value = '';
+  $('raTitle').textContent = lt === 'green' ? '🟢 Поделитесь ссылкой на этот выгодный товар в Общий радар!' : '🔴 Добавьте ссылку в Чёрный список, чтобы предупредить других, у кого НЕ покупать!';
+}
+async function raSubmit(text) {
+  const a = raTarget; if (!a) return; const url = cleanLink(text), pl = url && parseLink(url), msg = $('raMsg');
+  if (!pl) { msg.textContent = 'Ссылка не распознана. Скопируйте ссылку на карточку товара через «Поделиться → Скопировать ссылку».'; return; }
+  const title = String(a.title || '').slice(0, 100);
+  if (light(a) === 'green') { save('pend', { ...pl, title, at: Date.now() }); await recordPrice(a); msg.textContent = '✅ Спасибо! Точка цены отправлена в Общий радар.'; }
+  else { const m = money(a), r = await gcall({ action: 'black', p: pl.platform, pid: pl.pid, u: pl.url, t: title, c2: a.cat2 || a.category || '', r: String(a.verdict || '').slice(0, 300), price: m && m.kzt > 0 ? m.kzt : 0 }); msg.textContent = r && r.ok ? '✅ Добавлено в Чёрный список. Спасибо!' : 'Нужен подключённый шлюз (Google Apps Script).'; }
+  raTarget = null; setTimeout(() => { $('radarAsk').hidden = true; }, 2500);
+}
+async function loadBlack() {
+  const out = $('blOut'); out.textContent = 'Загружаю…'; const r = await gcall({ action: 'blacklist', c2: $('blCat').value.trim() });
+  if (!r || !Array.isArray(r.rows)) return void (out.textContent = 'Чёрный список недоступен: нужен шлюз (Google Apps Script).');
+  out.replaceChildren(...(r.rows.length ? r.rows.map(x => { const d = el('div', null, 'pcard'); d.append(el('b', `🔴 ${x.t || x.pid}`), el('div', `${x.p} · ${x.price > 0 ? tg(+x.price) : '—'} · ${fmtD(+x.ts)}`, 'muted'), el('div', x.r || 'Причина не указана', 'trl')); if (/^https:\/\//.test(x.u || '')) { const a = el('a', '🔗 Открыть товар', 'btn'); a.href = x.u; a.target = '_blank'; a.rel = 'noopener noreferrer'; d.append(a); } return d; }) : [el('p', 'Чёрный список пока пуст.', 'muted')]));
+}
+function wireV118() {
+  $('raPaste').onclick = async () => { let t = ''; try { t = $('raUrl').value.trim() || await readClip(); } catch { $('raMsg').textContent = 'Нет доступа к буферу: вставьте ссылку в поле.'; return; } $('raUrl').value = t; raSubmit(t); };
+  $('raSkip').onclick = () => { $('radarAsk').hidden = true; raTarget = null; };
+  const nb = nativeBridge(); $('nativeBox').hidden = !nb;
+  if (nb) { $('shotSave').checked = load('shotSave', true) !== false; $('shotSave').onchange = e => save('shotSave', e.target.checked);
+    $('backupNow').onclick = () => { try { const r = NB().backupNow?.(); toast(r ? '✅ Копия сохранена: Download/Китай-Гид/chinagid_autobackup.json' : 'Не удалось сохранить копию'); } catch { toast('Не удалось сохранить копию'); } }; }
+  window.__autoSave && setTimeout(window.__autoSave, 4000);
+  findsPull();
 }

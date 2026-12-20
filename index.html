@@ -27,6 +27,7 @@
   <div id="linkInfo" class="infobox" hidden><button id="linkInfoX" type="button" aria-label="Закрыть">✕</button><span id="linkInfoT"></span></div>
   <div id="checkOut"></div>
   <div id="result"></div>
+  <div id="radarAsk" class="infobox" hidden><b id="raTitle"></b><ol class="muted"><li>Вернитесь на карточку товара в Pinduoduo / 1688 / Taobao;</li><li>Нажмите «Поделиться» (стрелочка справа вверху) → «Скопировать ссылку»;</li><li>Вернитесь сюда и нажмите кнопку ниже — лишние иероглифы очистятся сами!</li></ol><input id="raUrl" placeholder="Ссылка на товар"><button id="raPaste" class="btn primary wide" type="button">📋 Вставить из буфера и отправить в Радар</button><button id="raSkip" class="btn wide" type="button">Пропустить</button><p id="raMsg" class="muted"></p></div>
   <div id="liveBox" class="box" hidden><h2>📺 Живой эфир</h2>
 <p id="liveNote"></p>
     <div class="row"><button id="liveStart" class="btn">Начать демонстрацию</button><button id="liveShot" class="btn" disabled>Снимок кадра</button></div>
@@ -41,15 +42,15 @@
 </section>
 <section id="translate" hidden>
   <h2>译 Перевод</h2>
-  <div class="box"><h3>Плавающие значки</h3>
+  <details class="acc"><summary>Плавающие значки</summary><div class="group huntf">
     <label class="line">🎯 Радар и Охота<input id="icRadar" data-ic="radar" type="checkbox" class="switch"></label>
     <label class="line">译 Переводчик экрана<input id="icTr" data-ic="tr" type="checkbox" class="switch"></label>
     <p class="muted" id="icNote">Бесплатно: один значок за раз. 👑 VIP: оба одновременно.</p>
     <button id="icStart" type="button" hidden>▶</button><button id="icStop" type="button" hidden>⏹</button><button id="icToggle" class="btn primary wide" type="button">▶ Запустить значки</button>
     <p class="muted">Значок 译: тап — перевод всего экрана, долгое нажатие — 👑 режим области (рамка). Значок 🎯: тап — разбор, долгое нажатие — авто-радар.</p>
-    <label>👑 Автоперевод после свайпа, задержка<select id="trDelay" data-ic="delay"><option value="0">Выкл</option><option value="1">1 сек</option><option value="2">2 сек</option><option value="3">3 сек</option><option value="4">4 сек</option><option value="5">5 сек</option></select></label></div>
-  <div class="box"><h3>Режим манги / длинных картинок</h3>
-    <label class="line">Связный перевод вертикальных полотен<input id="manga" data-tr="manga" type="checkbox" class="switch"></label></div>
+    <label>👑 Автоперевод после свайпа, задержка<select id="trDelay" data-ic="delay"><option value="0">Выкл</option><option value="1">1 сек</option><option value="2">2 сек</option><option value="3">3 сек</option><option value="4">4 сек</option><option value="5">5 сек</option></select></label></div></details>
+  <details class="acc"><summary>Режим манги / длинных картинок</summary><div class="group huntf">
+    <label class="line">Связный перевод вертикальных полотен<input id="manga" data-tr="manga" type="checkbox" class="switch"></label></div></details>
   <details class="acc" id="plateAcc"><summary>🎨 Плашки перевода</summary><div class="group huntf">
     <label>Стиль<select data-tr="style"><option value="auto">Авто (цвет фона)</option><option value="smart">Умный (контраст)</option><option value="white">Белый</option><option value="black">Чёрный</option><option value="custom">Свой</option></select></label>
     <label>Свой фон<input type="color" data-tr="bg"></label><label>Свой цвет текста<input type="color" data-tr="fg"></label>
@@ -63,13 +64,13 @@
     <label>👑 Цвет<input type="color" data-ic="color"></label>
     <label>👑 Шрифт<select data-ic="font"><option value="sans">Обычный</option><option value="serif">С засечками</option><option value="mono">Моноширинный</option></select></label>
     <label>👑 Иконка 🎯<input data-ic="gR" maxlength="2"></label><label>👑 Иконка 译<input data-ic="gT" maxlength="2"></label></div></details>
-  <div class="box"><h3>Перевод скриншота из галереи</h3>
-    <label class="btn primary wide">🖼️ Выбрать скриншот<input id="trFile" type="file" accept="image/*" hidden></label><div id="trOut"></div></div>
-  <div class="box"><h3>Чат с продавцом (русский ⇄ китайский)</h3>
+  <details class="acc"><summary>Перевод скриншота из галереи</summary><div class="group huntf">
+    <label class="btn primary wide">🖼️ Выбрать скриншот<input id="trFile" type="file" accept="image/*" hidden></label><div id="trOut"></div></div></details>
+  <details class="acc"><summary>Чат с продавцом (русский ⇄ китайский)</summary><div class="group huntf">
     <label>Направление<select id="chatDir"><option value="ru">Русский → Китайский</option><option value="zh">Китайский → Русский</option></select></label>
     <textarea id="chatIn" rows="3" placeholder="Введите фразу"></textarea>
     <div class="row"><button id="chatGo" class="btn primary">Перевести</button><button id="chatMic" class="btn">🎤 👑 Голосом</button></div><div id="chatOut"></div>
-    <h3>Готовые фразы</h3><div id="phrases"></div></div>
+    <h3>Готовые фразы</h3><div id="phrases"></div></div></details>
 </section>
 <section id="tools" hidden>
   <h2>🧰 Инструменты</h2>
@@ -90,10 +91,11 @@
 </section>
 <section id="prices" hidden>
   <h2>📊 Цены</h2>
-  <div class="seg"><button id="lvMine" class="on" type="button">👤 Мои товары</button><button id="lvAll" type="button">🌍 Общий радар</button></div>
+  <div class="seg"><button id="lvMine" class="on" type="button">👤 Мои товары</button><button id="lvAll" type="button">🌍 Общий радар</button><button id="lvBlack" type="button">🔴 Не покупать</button></div>
   <div id="plat" class="chips"></div>
   <p class="muted" id="pNote">Цены записываются при скане экрана после того, как вы поделились ссылкой на товар. Точки цен в общем радаре хранятся 365 дней, а стартовая цена и минимум остаются в памяти телефона навсегда.</p>
   <div id="pMine"></div>
+  <div id="pBlack" hidden><p class="muted">🔴 Чёрный список: товары с красным светофором, которые пользователи отметили добровольно. Они не входят в средние цены.</p><label>Тип товара<input id="blCat" placeholder="например: наушники (пусто — все)"></label><button id="blLoad" class="btn primary wide" type="button">🔄 Показать чёрный список</button><div id="blOut"></div></div>
   <div id="pAll" hidden><label>Тип товара из моих находок<select id="radarCat"></select></label><button id="radarCompare" class="btn primary wide" type="button">⚖️ Сравнить цены на такие же модели</button><div id="radarOut"></div></div>
 </section>
 <section id="hunt" hidden>
@@ -119,7 +121,7 @@
   <button id="linkAdd" class="btn wide">🔗 Сохранить ссылку</button><div id="linkList"></div>
   <button id="selAll" class="btn wide">☑️ Выбрать все</button>
   <div id="selBar" class="row" hidden><button id="selDel" class="btn danger">🗑️ Удалить выбранные</button><button id="compareBtn" class="btn primary">Сравнить (2-3)</button><button id="selShare" class="btn">📤 Поделиться</button><button id="selExport" class="btn">👑 Экспорт</button></div>
-  <div id="compare"></div><div id="cartList"></div>
+  <div class="chips" id="cartFilter"></div><div id="compare"></div><div id="cartList"></div>
 </section>
 <section id="cabinet" hidden>
   <h4 class="floor">1 · Язык, статус и доступ</h4>
@@ -152,6 +154,7 @@
     <div id="codeBox" hidden><input id="promo" placeholder="Введите код: PDD1… или KG-…"><button id="promoBtn" class="btn">Активировать</button><p id="tier"></p><p id="planLine"></p>
       <button id="rebind" class="btn wide" type="button">🔄 Перенести ключ на новое устройство</button><p id="bindMsg" class="muted"></p>
       <p class="muted">Device ID этого телефона: <code id="devId"></code> <button id="devCopy" class="mini feedbtn" type="button">📋</button></p></div>
+    <div id="nativeBox" hidden><label class="line">Сохранять скриншоты разборов в Download/Китай-Гид<input id="shotSave" type="checkbox" class="switch"></label><button id="backupNow" class="btn wide" type="button">💾 Скачать копию прямо сейчас</button></div>
     <button class="btn wide apkBtn" type="button">📲 Установить приложение Android (APK)</button>
     <button id="refBtn" class="btn wide" type="button">📤 Поделиться с другом (+3 и +7 дней VIP)</button><p id="refWarn" class="muted">Ваш постоянный код KG-XXXXXXXXXXXX. Друг вводит код — ему сразу +3 дня VIP; после его 3-го разбора вам +3 дня; когда друг оплатит любой VIP-пакет — вам ещё +7 дней. Дни суммируются без потолка (значения задаёт Владелец). Один ключ Gemini = одна активация; отпечатки устройств не собираются.</p><p id="refMsg" class="muted"></p><p class="muted ratesLine"></p>
     <button id="goldBtn" class="btn wide" type="button" hidden></button><button id="tariffBtn" type="button" hidden>💳</button></div>
@@ -191,9 +194,10 @@
     <label class="line">Скрывать шапку с адресом и ИИН<input id="maskOn" type="checkbox" class="switch"></label>
     <label class="line">Закрывать верх каждого кадра<input id="maskAlways" type="checkbox" class="switch"></label>
     <div class="line">🛡️ Щит приватности<span class="muted">Всегда включён: приложение автоматически скрывает и останавливает разбор экранов оплаты и банковских карт</span></div>
+    <div class="line">📁 Папка Download/Китай-Гид/<span class="muted">Резервные копии и скриншоты разборов хранятся только на вашем устройстве. В Общий радар и Чёрный список по вашей добровольной кнопке уходит лишь публичная ссылка на карточку товара и объективный результат ИИ-разбора, без персональных данных покупателя (закон РК № 94-V).</span></div>
     <button id="wipeBtn" class="line danger">🗑️ Удалить все мои данные в 1 клик</button></div></details>
-  <div id="version" class="ver">Версия <b>v1.1.7</b></div>
-  <footer>ГИНЦ ЗКО • v1.1.7</footer>
+  <div id="version" class="ver">Версия <b>v1.1.8</b></div>
+  <footer>ГИНЦ ЗКО • v1.1.8</footer>
 </section>
 <section id="admin" hidden>
   <h2>👑 Панель Администратора</h2>
@@ -228,7 +232,7 @@
         <label>Срок<select id="vipDays"><option value="0" selected>Бессрочно</option><option value="30">30 дней</option><option value="90">90 дней</option><option value="365">1 год</option></select></label>
         <button id="vipMake" class="btn primary wide" type="button">⚡ Создать и скопировать VIP-код</button></div>
       <div id="vipList"></div><button id="vipBackup" class="btn" type="button">💾 Скачать резервный ключ</button></div></div></details>
-  <details class="acc"><summary>📜 Паспорт правил ИИ-эксперта и журнал версий</summary><div class="group pad"><textarea id="passport" rows="8" maxlength="4000"></textarea><p id="count"></p><h4>Журнал версий</h4><p><b>v1.1.7</b> — шлюз работает с существующей таблицей по SHEET_ID и сам создаёт листы и шапки; Пульт может записать свойства подписанным запросом; вход Владельца из Пульта без окна согласия и кнопка «В Пульт» на адрес запуска.</p><p><b>v1.1.3</b> — «Гид-Эксперт» с 6 критериями качества, сравнение с Kaspi/WB/Ozon, честная копилка («Я купил»), казахский интерфейс, ПКПД и оферта, рефкоды KG-…, 2 устройства, вход из Пульта, проверка обновлений, плитка и значки на двух языках.</p><p><b>v1.1.2</b> — плитка в шторке, вкладка «Цены», карго, 9 площадок, казахский язык, порядок в меню.</p><p><b>v1.1.1</b> — зелёный логотип, бейджи «Бесплатно» и «👑 VIP», тест-драйв VIP, чек-лист перед оплатой, счётчик выгоды, живой пример, генератор VIP-кодов в 1 клик.</p><p><b>v1.1.0</b> — боковое меню ☰, 4 вкладки, 7 новых инструментов, НДС 12%, блок iPhone.</p><p><b>v1.0.9</b> — «Китай-Гид», два плавающих значка 🎯 и 译, вкладка «Перевод», режим манги, единый VIP 👑.</p><p><b>v1.0.8</b> — доступ (основатели, пробная неделя, 5 разборов в сутки), VIP-коды, подсказки «?», подробная карточка, автокопия и PIN в APK.</p><p><b>v1.0.7</b> — шторка приватности, лента эфира, массовый выбор, умная охота, сетки цен.</p><p><b>v1.0.6</b> — аккордеоны Кабинета, яркий светофор.</p><p><b>v1.0.5</b> — аккордеоны, закладки ссылок, приём «Поделиться», мост Android.</p><p><b>v1.0.4</b> — «Поделиться», пауза и стоп озвучки, перевод ответа, 1688/Taobao.</p><p><b>v1.0.3</b> — переводчик вопросов, компактные находки.</p><p><b>v1.0.2</b> — до 6 фото товара, свои категории, Сейф «Ключ | Значение».</p><p><b>v1.0.1</b> — профиль на диске, новый дизайн, нижнее меню.</p><p><b>v1.0.0</b> — первый релиз.</p></div></details>
+  <details class="acc"><summary>📜 Паспорт правил ИИ-эксперта и журнал версий</summary><div class="group pad"><textarea id="passport" rows="8" maxlength="4000"></textarea><p id="count"></p><h4>Журнал версий</h4><p><b>v1.1.8</b> — шлюз работает с существующей таблицей по SHEET_ID и сам создаёт листы и шапки; Пульт может записать свойства подписанным запросом; вход Владельца из Пульта без окна согласия и кнопка «В Пульт» на адрес запуска.</p><p><b>v1.1.3</b> — «Гид-Эксперт» с 6 критериями качества, сравнение с Kaspi/WB/Ozon, честная копилка («Я купил»), казахский интерфейс, ПКПД и оферта, рефкоды KG-…, 2 устройства, вход из Пульта, проверка обновлений, плитка и значки на двух языках.</p><p><b>v1.1.2</b> — плитка в шторке, вкладка «Цены», карго, 9 площадок, казахский язык, порядок в меню.</p><p><b>v1.1.1</b> — зелёный логотип, бейджи «Бесплатно» и «👑 VIP», тест-драйв VIP, чек-лист перед оплатой, счётчик выгоды, живой пример, генератор VIP-кодов в 1 клик.</p><p><b>v1.1.0</b> — боковое меню ☰, 4 вкладки, 7 новых инструментов, НДС 12%, блок iPhone.</p><p><b>v1.0.9</b> — «Китай-Гид», два плавающих значка 🎯 и 译, вкладка «Перевод», режим манги, единый VIP 👑.</p><p><b>v1.0.8</b> — доступ (основатели, пробная неделя, 5 разборов в сутки), VIP-коды, подсказки «?», подробная карточка, автокопия и PIN в APK.</p><p><b>v1.0.7</b> — шторка приватности, лента эфира, массовый выбор, умная охота, сетки цен.</p><p><b>v1.0.6</b> — аккордеоны Кабинета, яркий светофор.</p><p><b>v1.0.5</b> — аккордеоны, закладки ссылок, приём «Поделиться», мост Android.</p><p><b>v1.0.4</b> — «Поделиться», пауза и стоп озвучки, перевод ответа, 1688/Taobao.</p><p><b>v1.0.3</b> — переводчик вопросов, компактные находки.</p><p><b>v1.0.2</b> — до 6 фото товара, свои категории, Сейф «Ключ | Значение».</p><p><b>v1.0.1</b> — профиль на диске, новый дизайн, нижнее меню.</p><p><b>v1.0.0</b> — первый релиз.</p></div></details>
   <button id="passSave" class="btn primary wide">Сохранить настройки</button><button id="cfgDownload" class="btn wide">⬇️ Скачать config.json для сайта</button>
 </section>
 </main>
@@ -258,6 +262,7 @@
 <dialog id="jumpDlg"><p id="jumpMsg"></p><div class="row"><button id="jumpA" class="btn primary" type="button">Другой вариант</button><button id="jumpB" class="btn" type="button">Резкая скидка</button></div></dialog>
 <dialog id="pinDlg"><p id="pinMsg"></p><input id="pinIn" type="password" autocomplete="off" inputmode="numeric" placeholder="PIN"><div class="row"><button id="pinOk" class="btn primary">OK</button><button id="pinSkip" class="btn">Пропустить</button></div></dialog>
 <div id="tip" role="tooltip" hidden></div>
+<dialog id="bkDlg"><h2>♻️ Найдена копия</h2><p id="bkMsg"></p><button id="bkYes" class="btn primary" type="button">Восстановить в 1 тап</button><button id="bkNo" class="btn" type="button">Не сейчас</button></dialog>
 <dialog id="apkGuide"><h2>📲 Установка APK</h2><ol><li>Откройте скачанный файл .apk из шторки уведомлений или папки «Загрузки / Download».</li><li>Когда система спросит, включите «Разрешить установку из этого источника» и нажмите «Установить».</li><li>При первом запуске дайте 3 разрешения для плавающего радара поверх Pinduoduo / 1688 / Taobao: показ поверх других окон, запись/захват экрана и уведомления.</li></ol><button id="apkClose" class="btn primary" type="button">Понятно</button></dialog>
 <dialog id="policy"><pre id="policyText"></pre><button id="policyClose" class="btn primary">Закрыть</button></dialog>
 <script src="policy.js"></script><script src="app.js"></script>

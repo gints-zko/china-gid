@@ -211,3 +211,12 @@ label.tcard>input{display:none}
 .mrow{display:grid;grid-template-columns:1fr 1fr 64px;gap:6px;align-items:center;margin:6px 0}
 #annBanner{background:linear-gradient(135deg,#FFE27A,#FFC9A0);color:#1E2430;font-weight:600}
 #maintBar{position:sticky;top:0;z-index:90;background:#B45309;color:#fff;text-align:center;padding:8px;font-weight:700}
+
+/* v1.1.8: все плашки вкладки «Перевод» — единые аккордеоны */
+#translate details.acc{width:100%;margin:12px 0}#translate details.acc>summary.card7{min-height:78px}
+#translate details.acc>.group{padding:12px}
+.chips button{padding:6px 12px}
+#radarAsk ol{padding-left:20px;margin:6px 0}#radarAsk input{width:100%;margin:6px 0}
+#radarAsk{padding:12px}#radarAsk button{position:static;display:block;width:100%;margin:8px 0 0;padding:12px;font-size:16px;border-radius:12px}
+#radarAsk button.primary{background:linear-gradient(135deg,#FF4D4F,#FF7A45);color:#fff;border:0}
+#radarAsk button.btn:not(.primary){background:#fff;color:#1E2430;border:1px solid #6EE7B7}
