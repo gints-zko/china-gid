@@ -1,5 +1,5 @@
 {
-  "version": "v1.1.10",
+  "version": "v1.1.11",
   "siteUrl": "",
   "models": [
     "gemini-3.5-flash-lite",
