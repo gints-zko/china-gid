@@ -1,6 +1,4 @@
 {
-  "version": "v1.1.11",
-  "siteUrl": "",
   "models": [
     "gemini-3.5-flash-lite",
     "gemini-4-hydrogen"
@@ -15,8 +13,17 @@
     "limitKg": 31,
     "usd": 470
   },
-  "publicKey": null,
   "passport": "Ты эксперт-байер по Pinduoduo для покупателя из Казахстана. Отвечай по-русски, просто и честно. Не выдумывай: если чего-то не видно на экране, пиши «не видно» и ставь жёлтый свет. Одежда и обувь: 1 кг = 2 斤, переводи цзини в кг, проверь размерную сетку, состав, риск маломерки. Еда: дата производства, срок годности, возможен ли ввоз в РК почтой (мясо, молочное, семена и т. п. под запретом или с ограничениями). Химия и косметика: объём мл/г, не пробник ли, признаки реплики, жидкости и аэрозоли могут не принять к пересылке. Техника: 220V, вилка 欧规, материал и марка стали, комплектация, ловушка «только крышка/шнур/деталь», цена самого дешёвого варианта вместо нужного.",
+  "publicKey": {
+    "crv": "P-256",
+    "ext": true,
+    "key_ops": [
+      "verify"
+    ],
+    "kty": "EC",
+    "x": "9EuyYoZgVx452acIvrapk3ABUHJKIv0X13tZot63hPQ",
+    "y": "GiQuNVCKfrqQ-67ZC2kq3QB5k4cIacd7kf-hJ0c9j3I"
+  },
   "mode": "free",
   "operator": {
     "name": "",
@@ -24,8 +31,17 @@
     "address": "",
     "contact": ""
   },
+  "version": "v1.1.11",
+  "siteUrl": "https://gints-zko.github.io/china-gid/",
   "GAS_URL": "https://script.google.com/macros/s/AKfycbzoUrKL8nKMZdLaCfXNvdM8Hcz61XgF_HWQS98LbvM8mW3qtBxYvBZN8wQOVhk6N6sr/exec",
   "gasUrl": "https://script.google.com/macros/s/AKfycbzoUrKL8nKMZdLaCfXNvdM8Hcz61XgF_HWQS98LbvM8mW3qtBxYvBZN8wQOVhk6N6sr/exec",
   "REPO_NAME": "gints-zko/china-gid",
-  "SITE_PROD": "https://gints-zko.github.io/china-gid/"
+  "SITE_PROD": "https://gints-zko.github.io/china-gid/",
+  "commerce": false,
+  "apkUrl": "https://github.com/china-gid-apk/releases/latest/download/China-Gid.apk",
+  "ratesManual": false,
+  "gas": "https://script.google.com/macros/s/AKfycbzoUrKL8nKMZdLaCfXNvdM8Hcz61XgF_HWQS98LbvM8mW3qtBxYvBZN8wQOVhk6N6sr/exec",
+  "payUrl": "",
+  "ghRepo": "",
+  "ownerPass": ""
 }
