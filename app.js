@@ -91,7 +91,7 @@ function needConsent() {
   return new Promise(ok => { consentWait.push(ok); if (!$('consent').open) { $('agree').checked = false; $('agreeBtn').disabled = true; $('consent').showModal(); } });
 }
 function endConsent(yes) {
-  if (yes) save('consent', { at: new Date().toISOString(), version: '1.1.11' });
+  if (yes) save('consent', { at: new Date().toISOString(), version: '1.1.12' });
   $('consentBox').checked = !!load('consent', null);
   if ($('consent').open) $('consent').close();
   consentWait.splice(0).forEach(f => f(yes));
@@ -749,7 +749,7 @@ function planOf() {
   if (tier) return { k: 'vip', text: tier.vip ? `VIP «${tier.name || ''}»: безлимит ${tier.exp ? 'до ' + new Date(tier.exp).toLocaleDateString('ru') : 'бессрочно'}` : `Тариф «${tier.plan}»: безлимит` };
   if (a.until > now) return { k: 'paid', text: 'Безлимит до ' + new Date(a.until).toLocaleDateString('ru') };
   if (a.no && a.no <= FOUNDERS && now < a.t0 + FOUNDER_DAYS * DAY) return { k: 'founder', text: `Основатель (№${a.no} из ${FOUNDERS}) — 180 дней безлимита бесплатно, осталось ${dLeft(a.t0 + FOUNDER_DAYS * DAY)} дн.` };
-  // v1.1.11: автовыдача пробной недели отключена; новичок начинает с 5 бесплатных разборов в сутки
+  // v1.1.12: автовыдача пробной недели отключена; новичок начинает с 5 бесплатных разборов в сутки
   const left = Math.max(0, freeDaily() - winN(a));
   return { k: 'free', left, text: `Бесплатный режим (ваш ключ Gemini): осталось ${left} из ${freeDaily()} разборов, счётчик сбрасывается раз в 24 часа` };
 }
@@ -761,12 +761,18 @@ function gate() {
 }
 const winN = a => (a.win && Date.now() - a.win < DAY) ? (a.n || 0) : 0;
 function spend() { if (planOf().k !== 'free') return; const a = acc(); setAcc({ win: (a.win && Date.now() - a.win < DAY) ? a.win : Date.now(), n: winN(a) + 1 }); renderPlan(); vipOffer(); }
+const gasUrl = () => (conf().gas || ($('gasUrl') && $('gasUrl').value.trim()) || CFG.gate_url || CFG.gas_url || CFG.proxy_url || '').trim();
+const ADM_ACT = new Set(['vip_make', 'vip_revoke', 'set_setting', 'stats', 'revoke', 'grant']);
+const ownerPin = () => { try { return ($('ownerPin') && $('ownerPin').value.trim()) || sessionStorage.getItem('pdd_opin') || ''; } catch { return ($('ownerPin') && $('ownerPin').value.trim()) || ''; } };
+const ownerToken = () => conf().gasToken || ($('gasToken') && $('gasToken').value.trim()) || '';
+let lastGateErr = '';
 async function gcall(params) {
-  const u = conf().gas; if (!u) return null;
-  try { const r = await fetch(u + (u.includes('?') ? '&' : '?') + new URLSearchParams(params), { signal: AbortSignal.timeout(8000) }); return await r.json(); } catch { return null; }
+  const u = gasUrl(); if (!u) return null;
+  if (ADM_ACT.has(params.action)) { const tk = ownerToken(), pin = ownerPin(); params = { ...params, token: tk || params.token || '' }; if (pin) params.owner_pin = pin; }
+  try { const r = await fetch(u + (u.includes('?') ? '&' : '?') + new URLSearchParams(params), { signal: AbortSignal.timeout(8000) }); const j = await r.json(); lastGateErr = j && j.error ? (j.reason || j.error) : ''; return j; } catch (e) { lastGateErr = 'нет ответа от шлюза (' + (e && e.name || 'сеть') + ')'; return null; }
 }
 async function syncAccess() {
-  const a = acc(); if (!conf().gas) return;
+  const a = acc(); if (!gasUrl()) return;
   if (!a.reg) { const r = await gcall({ action: 'register', id: a.id }); if (r && r.no) setAcc({ reg: 1, no: r.no }); }
   const s = await gcall({ action: 'status', id: a.id });
   if (s) { revoked = Array.isArray(s.revoked) ? s.revoked : []; if (s.until) setAcc({ until: +s.until }); await refreshTier(); }
@@ -793,9 +799,11 @@ async function makeVip() {
   const name = $('vipName').value.trim(), dev = $('vipDev').value.trim();
   if (!name) return alert('Укажите имя.');
   if (dev && !/^[0-9a-f-]{36}$/i.test(dev)) return alert('Device ID должен быть из 36 знаков, либо оставьте поле пустым (свободный код).');
-  if (!conf().gas || !conf().gasToken) return alert('Короткие коды создаёт шлюз: укажите адрес шлюза и токен в «Тарифы, Google Apps Script».');
-  const r = await gcall({ action: 'vip_make', token: conf().gasToken, name, dev, days: +$('vipDays').value });
-  if (!r || !r.ok) return alert('Шлюз не создал код. Проверьте адрес, токен и интернет.');
+  if (!gasUrl()) return alert('Не найден адрес шлюза: укажите его в «Тарифы, Google Apps Script» или в config.json (gate_url / gas_url / proxy_url).');
+  if (!ownerToken() && !ownerPin()) return alert('Введите PIN Владельца в поле выше (или войдите из Пульта).');
+  try { const pn = $('ownerPin') && $('ownerPin').value.trim(); if (pn) sessionStorage.setItem('pdd_opin', pn); } catch {}
+  const r = await gcall({ action: 'vip_make', name, dev, days: +$('vipDays').value });
+  if (!r || !r.ok) return alert('Шлюз не создал код: ' + (r ? (r.reason || r.error || JSON.stringify(r)) : lastGateErr || 'нет ответа') );
   save('vips', [...vips(), { id: r.code, label: 'VIP код ' + name + ' · ' + r.code + (dev ? '' : ' (свободный, 1 активация)'), code: r.code }]); renderVips();
   try { await navigator.clipboard.writeText(r.code); toast('✅ ' + r.code + ' создан и скопирован!'); } catch { toast('✅ Код ' + r.code + ' создан: копируйте кнопкой 📋 в списке'); }
 }
@@ -1209,9 +1217,10 @@ async function signVip(name, dev, days) {
   return { id, code: `PDD1.${b64(body)}.${b64(await crypto.subtle.sign(SIG, privKey, body))}` };
 }
 async function vipSelf() {
-  if (!conf().gas || !conf().gasToken) return alert('Укажите адрес шлюза и токен в «Тарифы, Google Apps Script».');
-  const r = await gcall({ action: 'vip_make', token: conf().gasToken, name: 'Хозяин', dev: acc().id, days: 0 });
-  if (!r || !r.ok) return alert('Шлюз не создал код.');
+  if (!gasUrl()) return alert('Не найден адрес шлюза (настройки или config.json: gate_url / gas_url / proxy_url).');
+  if (!ownerToken() && !ownerPin()) return alert('Введите PIN Владельца в поле выше (или войдите из Пульта).');
+  const r = await gcall({ action: 'vip_make', name: 'Хозяин', dev: acc().id, days: 0 });
+  if (!r || !r.ok) return alert('Шлюз не создал код: ' + (r ? (r.reason || r.error || JSON.stringify(r)) : lastGateErr || 'нет ответа'));
   save('vips', [...vips(), { id: r.code, label: 'VIP код Хозяин · ' + r.code, code: r.code }]); await useShort(r.code); renderVips();
 }
 async function vipBackup() { if (privKey) download('kitay_gid_signing_key_SECRET.json', await crypto.subtle.exportKey('jwk', privKey)); }
@@ -1249,7 +1258,7 @@ async function restore(file) {
   try { await restoreData(JSON.parse(await file.text()), { manual: true }); }
   catch (e) { alert('Не удалось загрузить: файл не похож на бэкап или диск недоступен.'); }
 }
-// Совместимо с копиями v1.0.x — v1.1.7 и с копиями v1.1.11 (с полем ls)
+// Совместимо с копиями v1.0.x — v1.1.7 и с копиями v1.1.12 (с полем ls)
 async function restoreData(d, o = {}) {
   if (!d || typeof d !== 'object' || (d.app !== 'pdd_helper' && !Array.isArray(d.cart) && !d.ls)) throw new Error('bad');
   const cart = Array.isArray(d.cart) ? d.cart : [];
@@ -2208,7 +2217,7 @@ function pultButton() {
   if (!a) { a = el('a', '🎛️ В Пульт', 'pult'); document.body.append(a); }
   if (u) { a.href = u; a.removeAttribute('target'); }
 }
-function ownerConsent() { if (!load('consent', null)) save('consent', { at: new Date().toISOString(), version: '1.1.11', owner: true }); }
+function ownerConsent() { if (!load('consent', null)) save('consent', { at: new Date().toISOString(), version: '1.1.12', owner: true }); }
 async function pultLogin() {
   const q = new URLSearchParams(location.search), t = q.get('pult_auth'), own = q.get('pult_owner') === '1', pu = okPultUrl(q.get('pult_url') || '');
   if (pu) save('pult_url', pu);
@@ -2275,7 +2284,7 @@ Object.assign(KK, {
 });
 
 
-/* ================= v1.1.11: награды, APK, справка ================= */
+/* ================= v1.1.12: награды, APK, справка ================= */
 function celebrate(text) {
   let b = $('cele'); if (!b) { b = el('div'); b.id = 'cele'; document.body.append(b); }
   b.textContent = text; b.classList.add('on'); clearTimeout(b._t); b._t = setTimeout(() => b.classList.remove('on'), 5200); b.onclick = () => b.classList.remove('on');
@@ -2347,7 +2356,7 @@ function wireV116() {
 }
 
 
-/* ================= v1.1.11: матрица доступа, единые карточки, центр управления ================= */
+/* ================= v1.1.12: матрица доступа, единые карточки, центр управления ================= */
 const ACC_NAMES = { plates: '🎨 Плашки перевода', dispute: '⚖️ Шпаргалка споров и возвратов', tag: '🏷️ Состав на бирке', kz: '🇰🇿 Сравнение цен в КЗ', size: '📏 Умная таблица размеров', search: '🔎 Поисковые слова', tech: '⚡ Проверка техники', track: '📦 Статусы доставки и карго' };
 const ACC_DEF = { plates: { m: 'vip' }, dispute: { m: 'vip' }, tag: { m: 'vip' }, kz: { m: 'limit', n: 5 }, size: { m: 'vip' }, search: { m: 'vip' }, tech: { m: 'vip' }, track: { m: 'free' } };
 const accMatrix = () => ({ ...ACC_DEF, ...(pubCfg().access || {}) });
@@ -2360,7 +2369,7 @@ const saveFree = () => Math.max(1, +pubCfg().saveFree || 10);
 const modelList = () => { const p = pubCfg(), base = conf().models || []; const first = (p.modelCustom || '').trim() || (p.model || ''); return [...new Set([first, ...base].filter(m => /^gemini-[\w.-]+$/.test(m)))]; };
 const depthClause = () => pubCfg().depth === 'ext' ? '\nГЛУБИНА АНАЛИЗА: расширенная — проверь больше признаков (материал, комплектацию, отзывы, риски), но ответ держи структурным.' : '';
 const modeBadge = k => { const m = toolMode(k); return m.m === 'vip' ? ['👑 VIP', 'vip'] : m.m === 'limit' ? [`${m.n}/день • VIP ∞`, 'vip'] : ['Бесплатно', 'free']; };
-const isOwner = () => !!conf().gasToken;
+const isOwner = () => !!conf().gasToken || !!ownerPin();
 function accKeyOf(n) {
   if (n.dataset.tool && ACC_NAMES[n.dataset.tool]) return n.dataset.tool;
   if (n.id === 'kzBtn') return 'kz';
@@ -2456,7 +2465,7 @@ function wireV117() {
 }
 
 
-/* ================= v1.1.11: нативные выбор фото, буфер, постоянное хранилище, светофоры, чёрный список ================= */
+/* ================= v1.1.12: нативные выбор фото, буфер, постоянное хранилище, светофоры, чёрный список ================= */
 const b64File = r => { const bin = atob(r), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new File([u], 'clip.jpg', { type: 'image/jpeg' }); };
 async function readClip() { if (typeof NB()?.readClipboardText === 'function') return NB().readClipboardText() || ''; return navigator.clipboard.readText(); }
 // выбор фото: в APK — нативная галерея (WebView-chooser на части телефонов не открывается)
@@ -2527,7 +2536,7 @@ function wireV118() {
 }
 
 
-/* ================= v1.1.11: умная кнопка «Поделиться с другом», установка, APK ================= */
+/* ================= v1.1.12: умная кнопка «Поделиться с другом», установка, APK ================= */
 const SITE = 'https://gints-zko.github.io/china-gid/';
 const APK_NAME = 'Китай-Гид_v1.1.9.apk';
 async function myRefCode() {
