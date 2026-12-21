@@ -128,53 +128,49 @@
   <div class="box" id="drawHead"><div class="row"><span class="brand"><img src="icon-192.png" alt="" width="36" height="36"><b id="drawTitle">Китай-Гид</b></span><button id="drawClose" class="btn" type="button">✕</button></div>
     <div class="seg langseg"><button class="lang-btn" data-lang="ru" type="button">🇷🇺 Русский</button><button class="lang-btn" data-lang="kk" type="button">🇰🇿 Қазақша</button></div>
     <div id="drawStatus" class="statuscard"></div><div id="savedLine" class="muted"></div>
+    <button id="refBtn" class="btn wide" type="button">📤 Поделиться с другом (+3 и +7 дней VIP)</button>
   </div>
-  <h4 class="floor">2 · Плавающие значки</h4>
-  <div class="box" id="iconsBox"><div id="drawToggles"><label class="line">🎯 Радар разбора<input data-ic="radar" type="checkbox" class="switch"></label><label class="line">译 Экранный переводчик<input data-ic="tr" type="checkbox" class="switch"></label><input id="radarMaster" type="checkbox" hidden><p id="icStatus" class="muted"></p><button id="drawStop" type="button" hidden>⏹</button><button id="drawIcons" type="button" hidden>▶</button><button id="drawToggle" class="btn primary wide" type="button">▶ Запустить значки</button><p class="muted">📲 Плитка в верхней шторке: опустите шторку → Изменить → перетащите значок Китай-Гид для запуска в 1 тап.</p></div>
+  <details class="acc"><summary>🎯 Плавающие значки</summary><div class="group huntf">
+<div class="box" id="iconsBox"><div id="drawToggles"><label class="line">🎯 Радар разбора<input data-ic="radar" type="checkbox" class="switch"></label><label class="line">译 Экранный переводчик<input data-ic="tr" type="checkbox" class="switch"></label><input id="radarMaster" type="checkbox" hidden><p id="icStatus" class="muted"></p><button id="drawStop" type="button" hidden>⏹</button><button id="drawIcons" type="button" hidden>▶</button><button id="drawToggle" class="btn primary wide" type="button">▶ Запустить значки</button><p class="muted">📲 Плитка в верхней шторке: опустите шторку → Изменить → перетащите значок Китай-Гид для запуска в 1 тап.</p></div>
     <p id="drawNoNative" class="muted" hidden>Плавающие значки есть в приложении Китай-Гид для Android.</p></div>
-  <h4 class="floor">3 · Мой профиль покупателя</h4>
-  <details class="acc" id="cargoAcc"><summary>🚚 Моё карго и склад</summary><div class="group huntf">
+</div></details>
+  <details class="acc"><summary>👤 Мой профиль покупателя</summary><div class="group huntf">
+<details class="acc" id="cargoAcc"><summary>🚚 Моё карго и склад</summary><div class="group huntf">
     <input data-cargo="name" placeholder="Название карго"><input data-cargo="code" placeholder="Мой код клиента"><textarea data-cargo="addr" rows="3" placeholder="Адрес склада в Китае"></textarea>
     <button id="cargoCopy" class="btn" type="button">📋 Скопировать адрес в 1 тап</button>
     <div class="grid"><label>Тариф за 1 кг<input data-cargo="rate" type="number" step="0.1" min="0"></label><label>Валюта<select data-cargo="cur"><option value="$">$</option><option value="₸">₸</option></select></label></div>
     <h4>Проверенные карго по городам РК</h4><select id="cargoCity"><option value="">Все города</option></select><div id="cargoCat" class="muted">Справочник пока пуст.</div>
     <button id="cargoRefresh" class="btn" type="button">🔄 Обновить справочник</button>
     <details class="acc"><summary>➕ Предложить своё карго</summary><div class="group huntf"><input id="sgCity" placeholder="Город или район"><input id="sgName" placeholder="Название карго"><input id="sgNote" placeholder="Контакт или комментарий"><button id="sgSend" class="btn primary" type="button">Опубликовать в каталоге</button><p id="sgMsg" class="muted"></p></div></details></div></details>
-  <details class="acc" id="bodyAcc"><summary>📏 Мои мерки и размеры</summary><div class="group huntf"><div class="grid"><label>Рост, см<input data-body="h" type="number"></label><label>Вес, кг<input data-body="w" type="number"></label><label>Грудь, см<input data-body="chest" type="number"></label><label>Талия, см<input data-body="waist" type="number"></label><label>Бёдра, см<input data-body="hips" type="number"></label><label>Стопа, см<input data-body="foot" type="number" step="0.1"></label></div><p class="muted">Мерки хранятся только на этом устройстве.</p></div></details>
-  <h4 class="floor">4 · Инструменты покупателя</h4>
-  <details class="acc" id="freeTools"><summary>🟢 Бесплатные инструменты</summary><div class="group huntf"><div class="toolgrid">
+<details class="acc" id="bodyAcc"><summary>📏 Мои мерки и размеры</summary><div class="group huntf"><div class="grid"><label>Рост, см<input data-body="h" type="number"></label><label>Вес, кг<input data-body="w" type="number"></label><label>Грудь, см<input data-body="chest" type="number"></label><label>Талия, см<input data-body="waist" type="number"></label><label>Бёдра, см<input data-body="hips" type="number"></label><label>Стопа, см<input data-body="foot" type="number" step="0.1"></label></div><p class="muted">Мерки хранятся только на этом устройстве.</p></div></details>
+</div></details>
+  <details class="acc"><summary>🧰 Инструменты покупателя</summary><div class="group huntf">
+<details class="acc" id="freeTools"><summary>🟢 Бесплатные инструменты</summary><div class="group huntf"><div class="toolgrid">
     <button class="btn" data-tool="track" type="button">📦 Статусы доставки и карго</button><button class="btn" data-tool="chat" type="button">💬 Чат с продавцом</button>
     <button class="btn" data-tool="shot" type="button">🖼️ Перевод скриншота</button><button class="btn" data-tool="check" type="button">🛡️ Чек-лист</button></div></div></details>
-  <details class="acc" id="vipTools"><summary>👑 VIP-инструменты</summary><div class="group huntf"><div class="toolgrid">
+<details class="acc" id="vipTools"><summary>👑 VIP-инструменты</summary><div class="group huntf"><div class="toolgrid">
     <button class="btn" data-tool="tag" type="button">🏷️ Состав на бирке</button><button class="btn" data-tool="dispute" type="button">⚖️ Шпаргалка споров и возвратов</button>
     <button class="btn" data-tool="size" type="button">📏 Умная таблица размеров</button><button class="btn" data-tool="search" type="button">🔎 Поисковые слова (1688/PDD)</button>
     <button class="btn" data-tool="tech" type="button">⚡ Проверка техники (220В / CN)</button></div></div></details>
-  <h4 class="floor">5 · Доступ и друзья</h4>
-  <div class="box" id="accessBox"><div class="row"><button id="drawTariffs" class="btn" type="button">💳 Тарифы</button><button id="drawCode" class="btn" type="button">🎟️ Ввести код</button></div>
-    <div id="codeBox" hidden><input id="promo" placeholder="Введите код: PDD1… или KG-…"><button id="promoBtn" class="btn">Активировать</button><p id="tier"></p><p id="planLine"></p>
-      <button id="rebind" class="btn wide" type="button">🔄 Перенести ключ на новое устройство</button><p id="bindMsg" class="muted"></p>
-      <p class="muted">Device ID этого телефона: <code id="devId"></code> <button id="devCopy" class="mini feedbtn" type="button">📋</button></p></div>
-    <div id="nativeBox" hidden><label class="line">Сохранять скриншоты разборов в Download/Китай-Гид<input id="shotSave" type="checkbox" class="switch"></label><button id="backupNow" class="btn wide" type="button">💾 Скачать копию прямо сейчас</button></div>
-    <button class="btn wide apkBtn" type="button">📲 Установить приложение Android (APK)</button>
-    <button id="refBtn" class="btn wide" type="button">📤 Поделиться с другом (+3 и +7 дней VIP)</button><p id="refWarn" class="muted">Ваш постоянный код KG-XXXXXXXXXXXX. Друг вводит код — ему сразу +3 дня VIP; после его 3-го разбора вам +3 дня; когда друг оплатит любой VIP-пакет — вам ещё +7 дней. Дни суммируются без потолка (значения задаёт Владелец). Один ключ Gemini = одна активация; отпечатки устройств не собираются.</p><p id="refMsg" class="muted"></p><p class="muted ratesLine"></p>
-    <button id="goldBtn" class="btn wide" type="button" hidden></button><button id="tariffBtn" type="button" hidden>💳</button></div>
-  <h4 class="floor">6 · Настройки и резерв</h4>
-  <details class="acc"><summary>🔑 Свой ключ Gemini (BYOK) <span id="keyBadge" class="pill"></span></summary><div class="group"><p class="byok">⚠️ Приложение работает на вашем бесплатном ключе Gemini (BYOK): ключ создаёте вы, он хранится только на этом устройстве.</p><button id="byokHelp2" class="line" type="button">🔑 Как получить ключ за 1 минуту</button>
+</div></details>
+  <details class="acc"><summary>⚙️ Настройки и резерв</summary><div class="group huntf">
+<details class="acc"><summary>🔑 Свой ключ Gemini (BYOK) <span id="keyBadge" class="pill"></span></summary><div class="group"><p class="byok">⚠️ Приложение работает на вашем бесплатном ключе Gemini (BYOK): ключ создаёте вы, он хранится только на этом устройстве.</p><button id="byokHelp2" class="line" type="button">🔑 Как получить ключ за 1 минуту</button>
     <div id="keyRow" class="line" hidden><span id="keySource" class="muted"></span><button id="keyEdit" class="btn" aria-expanded="false">Изменить ключ</button></div>
     <div id="keyForm" class="pad"><a class="studio" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">🔑 Получить ключ в Google AI Studio ↗</a>
     <p class="muted">Войдите в Google → «Create API key» → скопируйте и вставьте сюда.</p>
     <input id="apiKey" type="password" placeholder="Вставьте ключ" autocomplete="off">
     <div class="row"><button id="keySave" class="btn primary">Сохранить</button><button id="keyTest" class="btn">Проверить ключ</button><button id="keyDel" class="btn">Удалить</button></div></div>
     <p id="keyState" class="pad" role="status"></p></div></details>
-  <details class="acc"><summary>🎨 Тема и главный экран</summary><div class="group"><div class="box passport"><span id="aiStatus" class="pill"></span>
-    <button id="shareApp" class="btn primary wide">📤 Поделиться с другом</button><button id="themeBtn" class="btn wide">🌓 Сменить тему</button></div>
+<details class="acc"><summary>🎨 Тема и главный экран</summary><div class="group"><div class="box passport"><span id="aiStatus" class="pill"></span>
+    <button id="themeBtn" class="btn wide">🌓 Сменить тему</button></div>
     <label class="line">Гид по фильтрам Pinduoduo<input id="modGuide" type="checkbox" class="switch"></label>
     <label class="line">Живой эфир (авто-радар экрана)<input id="modLive" type="checkbox" class="switch"></label>
     <button class="line chipEdit">🏷️ Настроить категории</button>
     <button id="nativeSettings" class="line" hidden>⚙️ Адрес сервера (приложение)</button></div></details>
-  <details class="acc"><summary>💾 Резервная копия файла</summary><div class="group"><button id="backupSave" class="line">💾 Сохранить бэкап .json</button><label class="line">📂 Загрузить бэкап .json<input id="backupLoad" type="file" accept=".json" hidden></label></div></details>
-  <h4 class="floor">7 · Справка и документы</h4>
-  <details class="acc"><summary>📖 Как пользоваться приложением</summary><div class="group pad"><ol class="howto">
+<details class="acc"><summary>💾 Резервная копия и скриншоты</summary><div class="group"><div id="nativeBox" hidden><label class="line">Сохранять скриншоты разборов в Download/Китай-Гид<input id="shotSave" type="checkbox" class="switch"></label></div><button id="backupSave" class="line">💾 Сохранить бэкап .json</button><label class="line">📂 Загрузить бэкап .json<input id="backupLoad" type="file" accept=".json" hidden></label></div></details>
+</div></details>
+  <details class="acc"><summary>📖 Справка и документы</summary><div class="group huntf">
+<details class="acc"><summary>📖 Как пользоваться приложением</summary><div class="group pad"><ol class="howto">
     <li>Создайте бесплатный ключ Gemini («Как получить ключ за 1 минуту» в окне согласия) и вставьте его в «Свой ключ Gemini».</li>
     <li>Откройте Pinduoduo, сделайте скриншот товара и загрузите его на вкладке «Разбор» (до 6 кадров одного товара).</li>
     <li>Нажмите «Разобрать»: появятся светофор, цена в тенге с VAT и комиссией, риски и вопрос продавцу.</li>
@@ -183,9 +179,9 @@
     <li>В APK включите плавающий кружок: тап по нему — разбор, долгое нажатие — авто-радар. Не держите на экране оплату и адрес.</li>
     <li>Без подписки вам доступен статус основателя, затем 5 бесплатных разборов в сутки.</li>
   </ol></div></details>
-  <details class="acc" id="installAcc"><summary>📱 Установка на телефон (Android и iPhone)</summary><div class="group pad">
+<details class="acc" id="installAcc"><summary>📱 Установка на телефон (Android и iPhone)</summary><div class="group pad">
     <h4>🤖 Для Android (APK и плавающие кружки)</h4><ol class="howto">
-    <li><b>Запуск файла.</b> Скачайте Китай-Гид_v1.1.9.apk (или откройте файл, присланный другом в чате или в папке «Загрузки») и нажмите «Установить». При обновлении старой версии нажмите «Обновить»: все разборы и ключ сохранятся.</li>
+    <li><b>Запуск файла.</b> Скачайте Китай-Гид_v1.1.10.apk (или откройте файл, присланный другом в чате или в папке «Загрузки») и нажмите «Установить». При обновлении старой версии нажмите «Обновить»: все разборы и ключ сохранятся.</li>
     <li><b>Разрешение и Google Play Защита.</b> Если телефон спросит про «Установку из неизвестных источников», нажмите «Настройки», включите «Разрешить из этого источника» и вернитесь назад. Если появится предупреждение Google Play Защиты («Неизвестный разработчик»), нажмите «Подробнее» → «Всё равно установить»: приложение проверено и не содержит рекламы или вирусов.</li>
     <li><b>Плавающие кружки («Поверх других окон»).</b> При первом включении «🎯 Радар разбора» или «译 Экранный переводчик» откроется системный список «Поверх других окон»: найдите «Китай-Гид» и переведите ползунок вправо. На многих современных смартфонах (особенно китайских брендов) при выдаче этого разрешения система на 5–10 секунд показывает стандартное окно предупреждения безопасности: дождитесь окончания таймера, поставьте галочку согласия и нажмите «ОК».</li></ol>
     <button id="apkShareBtn" class="btn primary wide" type="button">📲 Скачать / Поделиться APK для Android</button>
@@ -194,16 +190,24 @@
     <li>Быстрый запуск двойным стуком по спинке: приложение «Быстрые команды» → новая команда «Открыть сайт» с адресом приложения; затем Настройки → Универсальный доступ → Касание → Касание задней панели → «Дважды» → ваша команда.</li>
     <li>Скриншот товара: сделайте снимок, вернитесь в Китай-Гид и нажмите «📋 Буфер» на вкладке «Разбор»: фото вставится из буфера обмена.</li>
     <li>На iPhone нет плавающих значков: перевод и разбор делаются из скриншотов и буфера.</li></ol></div></details>
-  <details class="acc"><summary>🛡️ ПКПД и мои данные</summary><div class="group">
+<details class="acc"><summary>🛡️ ПКПД и мои данные</summary><div class="group">
     <label class="line">Согласие на обработку данных, включая передачу за границу<input id="consentBox" type="checkbox"></label>
     <button id="policyBtn" class="line">📄 Политика конфиденциальности</button><button id="offerBtn" class="line">📜 Условия использования и оферта</button>
     <label class="line">Скрывать шапку с адресом и ИИН<input id="maskOn" type="checkbox" class="switch"></label>
     <label class="line">Закрывать верх каждого кадра<input id="maskAlways" type="checkbox" class="switch"></label>
     <div class="line">🛡️ Щит приватности<span class="muted">Всегда включён: приложение автоматически скрывает и останавливает разбор экранов оплаты и банковских карт</span></div>
     <div class="line">📁 Папка Download/Китай-Гид/<span class="muted">Резервные копии и скриншоты разборов хранятся только на вашем устройстве. В Общий радар и Чёрный список по вашей добровольной кнопке уходит лишь публичная ссылка на карточку товара и объективный результат ИИ-разбора, без персональных данных покупателя (закон РК № 94-V).</span></div>
-    <button id="wipeBtn" class="line danger">🗑️ Удалить все мои данные в 1 клик</button></div></details>
-  <div id="version" class="ver">Версия <b>v1.1.9</b></div>
-  <footer>ГИНЦ ЗКО • v1.1.9</footer>
+    <button id="wipeBtn" class="line danger">🗑️ Удалить все мои данные в 1 клик</button></div></details></div></details>
+  <details class="acc"><summary>👑 Доступ, VIP-код и тарифы</summary><div class="group huntf">
+    <div id="devCard" class="devcard"><div class="muted">🆔 ID вашего устройства (36 знаков): отправьте его Владельцу для активации VIP</div><code id="devId"></code><button id="devCopy" class="btn primary wide" type="button">📋 Скопировать ID</button></div>
+    <div id="codeBox"><input id="promo" placeholder="VIP-XXXX-XXXX или KG-…" autocapitalize="characters" autocomplete="off"><button id="promoBtn" class="btn primary wide" type="button">🎟 Ввести VIP-код</button><p id="tier"></p><p id="planLine"></p>
+      <button id="rebind" class="btn wide" type="button">🔄 Перенести ключ на новое устройство</button><p id="bindMsg" class="muted"></p></div>
+    <details class="acc"><summary>💳 Тарифы и мой код KG</summary><div class="group huntf"><button id="drawTariffs" class="btn wide" type="button">💳 Открыть тарифы</button>
+    <p id="refWarn" class="muted">Ваш постоянный код KG-XXXXXXXXXXXX. Друг вводит код — ему сразу +3 дня VIP; после его 3-го разбора вам +3 дня; когда друг оплатит любой VIP-пакет — вам ещё +7 дней. Дни суммируются без потолка (значения задаёт Владелец). Один ключ Gemini = одна активация; отпечатки устройств не собираются.</p><p id="refMsg" class="muted"></p><p class="muted ratesLine"></p>
+    <button id="goldBtn" class="btn wide" type="button" hidden></button><button id="tariffBtn" type="button" hidden>💳</button><button id="tariffBtn" type="button" hidden>💳</button></div></details>
+</div></details>
+  <div id="version" class="ver">Версия <b>v1.1.10</b></div>
+  <footer>ГИНЦ ЗКО • v1.1.10</footer>
 </section>
 <section id="admin" hidden>
   <h2>👑 Панель Администратора</h2>
@@ -234,11 +238,11 @@
   <details class="acc"><summary>⭐ Именные VIP-коды</summary><div class="group pad"><div id="vipSetup"><button id="vipInit" class="btn primary wide" type="button">🔑 Настроить генератор кодов (1 раз)</button><p class="muted">Ключ подписи создаётся автоматически и сохраняется в памяти устройства навсегда.</p></div>
     <div id="vipReady" hidden>
       <button id="vipSelf" class="btn primary wide" type="button">👑 Активировать VIP себе в 1 клик</button>
-      <div class="vipform"><input id="vipName" placeholder="Имя, например Лиля"><input id="vipDev" placeholder="Device ID телефона">
+      <div class="vipform"><input id="vipName" placeholder="Имя, например Лиля"><input id="vipDev" placeholder="Device ID телефона (необязательно)"><p class="muted">Пусто — свободный код VIP-XXXX-XXXX на 1 активацию: привяжется к телефону друга при первом вводе.</p>
         <label>Срок<select id="vipDays"><option value="0" selected>Бессрочно</option><option value="30">30 дней</option><option value="90">90 дней</option><option value="365">1 год</option></select></label>
         <button id="vipMake" class="btn primary wide" type="button">⚡ Создать и скопировать VIP-код</button></div>
       <div id="vipList"></div><button id="vipBackup" class="btn" type="button">💾 Скачать резервный ключ</button></div></div></details>
-  <details class="acc"><summary>📜 Паспорт правил ИИ-эксперта и журнал версий</summary><div class="group pad"><textarea id="passport" rows="8" maxlength="4000"></textarea><p id="count"></p><h4>Журнал версий</h4><p><b>v1.1.9</b> — шлюз работает с существующей таблицей по SHEET_ID и сам создаёт листы и шапки; Пульт может записать свойства подписанным запросом; вход Владельца из Пульта без окна согласия и кнопка «В Пульт» на адрес запуска.</p><p><b>v1.1.3</b> — «Гид-Эксперт» с 6 критериями качества, сравнение с Kaspi/WB/Ozon, честная копилка («Я купил»), казахский интерфейс, ПКПД и оферта, рефкоды KG-…, 2 устройства, вход из Пульта, проверка обновлений, плитка и значки на двух языках.</p><p><b>v1.1.2</b> — плитка в шторке, вкладка «Цены», карго, 9 площадок, казахский язык, порядок в меню.</p><p><b>v1.1.1</b> — зелёный логотип, бейджи «Бесплатно» и «👑 VIP», тест-драйв VIP, чек-лист перед оплатой, счётчик выгоды, живой пример, генератор VIP-кодов в 1 клик.</p><p><b>v1.1.0</b> — боковое меню ☰, 4 вкладки, 7 новых инструментов, НДС 12%, блок iPhone.</p><p><b>v1.0.9</b> — «Китай-Гид», два плавающих значка 🎯 и 译, вкладка «Перевод», режим манги, единый VIP 👑.</p><p><b>v1.0.8</b> — доступ (основатели, пробная неделя, 5 разборов в сутки), VIP-коды, подсказки «?», подробная карточка, автокопия и PIN в APK.</p><p><b>v1.0.7</b> — шторка приватности, лента эфира, массовый выбор, умная охота, сетки цен.</p><p><b>v1.0.6</b> — аккордеоны Кабинета, яркий светофор.</p><p><b>v1.0.5</b> — аккордеоны, закладки ссылок, приём «Поделиться», мост Android.</p><p><b>v1.0.4</b> — «Поделиться», пауза и стоп озвучки, перевод ответа, 1688/Taobao.</p><p><b>v1.0.3</b> — переводчик вопросов, компактные находки.</p><p><b>v1.0.2</b> — до 6 фото товара, свои категории, Сейф «Ключ | Значение».</p><p><b>v1.0.1</b> — профиль на диске, новый дизайн, нижнее меню.</p><p><b>v1.0.0</b> — первый релиз.</p></div></details>
+  <details class="acc"><summary>📜 Паспорт правил ИИ-эксперта и журнал версий</summary><div class="group pad"><textarea id="passport" rows="8" maxlength="4000"></textarea><p id="count"></p><h4>Журнал версий</h4><p><b>v1.1.10</b> — шлюз работает с существующей таблицей по SHEET_ID и сам создаёт листы и шапки; Пульт может записать свойства подписанным запросом; вход Владельца из Пульта без окна согласия и кнопка «В Пульт» на адрес запуска.</p><p><b>v1.1.3</b> — «Гид-Эксперт» с 6 критериями качества, сравнение с Kaspi/WB/Ozon, честная копилка («Я купил»), казахский интерфейс, ПКПД и оферта, рефкоды KG-…, 2 устройства, вход из Пульта, проверка обновлений, плитка и значки на двух языках.</p><p><b>v1.1.2</b> — плитка в шторке, вкладка «Цены», карго, 9 площадок, казахский язык, порядок в меню.</p><p><b>v1.1.1</b> — зелёный логотип, бейджи «Бесплатно» и «👑 VIP», тест-драйв VIP, чек-лист перед оплатой, счётчик выгоды, живой пример, генератор VIP-кодов в 1 клик.</p><p><b>v1.1.0</b> — боковое меню ☰, 4 вкладки, 7 новых инструментов, НДС 12%, блок iPhone.</p><p><b>v1.0.9</b> — «Китай-Гид», два плавающих значка 🎯 и 译, вкладка «Перевод», режим манги, единый VIP 👑.</p><p><b>v1.0.8</b> — доступ (основатели, пробная неделя, 5 разборов в сутки), VIP-коды, подсказки «?», подробная карточка, автокопия и PIN в APK.</p><p><b>v1.0.7</b> — шторка приватности, лента эфира, массовый выбор, умная охота, сетки цен.</p><p><b>v1.0.6</b> — аккордеоны Кабинета, яркий светофор.</p><p><b>v1.0.5</b> — аккордеоны, закладки ссылок, приём «Поделиться», мост Android.</p><p><b>v1.0.4</b> — «Поделиться», пауза и стоп озвучки, перевод ответа, 1688/Taobao.</p><p><b>v1.0.3</b> — переводчик вопросов, компактные находки.</p><p><b>v1.0.2</b> — до 6 фото товара, свои категории, Сейф «Ключ | Значение».</p><p><b>v1.0.1</b> — профиль на диске, новый дизайн, нижнее меню.</p><p><b>v1.0.0</b> — первый релиз.</p></div></details>
   <button id="passSave" class="btn primary wide">Сохранить настройки</button><button id="cfgDownload" class="btn wide">⬇️ Скачать config.json для сайта</button>
 </section>
 </main>

@@ -224,3 +224,17 @@ label.tcard>input{display:none}
 /* v1.1.9 */
 .feedbtn,.feedbtn:disabled{color:#fff!important;-webkit-text-fill-color:#fff!important;font-size:14px!important;opacity:1!important;text-shadow:0 1px 1px rgba(0,0,0,.25)}
 #shareDlg .btn{margin:8px 0}
+
+/* v1.1.10 */
+.devcard{margin:10px 0;padding:12px;border-radius:14px;background:linear-gradient(#F3E5AB,#EAD7A4);color:#1E2430}
+.devcard code{display:block;margin:8px 0;font-size:13px;word-break:break-all;background:#fff8;padding:8px;border-radius:8px;user-select:all}
+/* Лента эфира: компактная кнопка строго внутри карточки */
+.find{overflow:hidden;max-width:100%}.find .head{max-width:100%;box-sizing:border-box;min-width:0}.find .mid{min-width:0;overflow-wrap:anywhere}
+.find .side{min-width:0;max-width:100%;align-items:flex-end}
+.find .side .feedbtn{max-width:100%;box-sizing:border-box;width:auto!important;padding:5px 10px!important;font-size:13px!important;line-height:1.2;border-radius:9px;white-space:normal;text-align:center;background:linear-gradient(135deg,#FF7A45,#E8523A)!important;color:#ffffff!important;-webkit-text-fill-color:#ffffff!important;font-weight:700!important;border:0}
+.find .side .feedbtn:disabled{background:linear-gradient(135deg,#12B981,#0B9F6C)!important;color:#ffffff!important}
+:root[data-theme=dark] .find .side .feedbtn,:root[data-theme=dark] .find .side .feedbtn:disabled{color:#ffffff!important}
+
+/* v1.1.10: короткое меню */
+#cabinet details.acc>.group>details.acc{margin:6px 0}
+#codeBox{margin:8px 0}#codeBox input{width:100%;box-sizing:border-box;text-transform:uppercase;letter-spacing:1px}
